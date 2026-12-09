@@ -57,3 +57,4 @@
 - `Dockerfile` & `docker-compose.yml` - Multi-stage non-root (`10001:10001`) `python:3.13-slim` MCP SSE container with CIS hardening and health probes.
 - `docker-compose.prod.yml` & `Dockerfile.serverless` - Production (`2048m` cap, `/v1/health`) and serverless pay-per-request CIS-hardened container definitions.
 - `deploy/` - Turnkey `ai-security-incident-responder-deploy.sh`, `aws-ecs-task-definition.json`, `azure-container-app.yaml`, `gcp-cloud-run.yaml`, and `serverless/serverless-container.yaml`.
+- `docs/Cloud_Deployment_Guide.md` & `Blueprint_Production_Readiness_Report.md` - Multi-cloud production deployment guide, IAM/OIDC/WAL durability manual, and 8-pillar 100/100 SRE readiness sign-off.
