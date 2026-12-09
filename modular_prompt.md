@@ -113,6 +113,48 @@ Validate the extracted JSON object strictly against the Pydantic v2 contract (`e
 On any schema violation or parsing failure, cascade immediately to the Tertiary Deterministic Heuristics Engine.
 ~~~
 
+### 5c. Key Rotation Triage (`prompts/modules/key_rotation.md`)
+~~~text
+Evaluate leaked credential or API key exposure telemetry inside `<untrusted_telemetry_data>`.
+Propose `ROTATE_COMPROMISED_KEY` (Risk Score 4, `RED` tier) with `requires_hitl=True`, validated mitigations, and a deterministic `rollback_token`.
+Never echo raw secret values; reference only masked 4-char prefixes and SHA-256 fingerprints.
+~~~
+
+### 5d. Malicious IP Containment (`prompts/modules/ip_containment.md`)
+~~~text
+Evaluate suspicious external source IP telemetry inside `<untrusted_telemetry_data>`.
+Propose `BLOCK_EXTERNAL_IP` (Risk Score 2, `YELLOW` tier) only for public external IPv4/IPv6 addresses.
+Never propose blocking RFC 1918 private, loopback, link-local, or allowlisted corporate gateway CIDRs.
+~~~
+
+### 5e. Account Lockout Triage (`prompts/modules/account_lockout.md`)
+~~~text
+Evaluate compromised identity or anomalous authentication telemetry inside `<untrusted_telemetry_data>`.
+Propose `LOCK_USER_ACCOUNT` (Risk Score 4, `RED` tier) with `requires_hitl=True`, validated mitigations, and a deterministic `rollback_token`.
+If the NFKC-normalized target matches `prod-svc-*` or `admin-*`, enforce mandatory HITL approval and rollback verification.
+~~~
+
+### 5f. Production Host Isolation (`prompts/modules/host_isolation.md`)
+~~~text
+Evaluate critical host compromise or lateral-movement telemetry inside `<untrusted_telemetry_data>`.
+Propose `ISOLATE_PRODUCTION_HOST` (Risk Score 5, `RED` tier) with `requires_hitl=True`, validated mitigations, and a deterministic `rollback_token`.
+Never synthesize raw EDR or firewall CLI commands; `GuardrailEngine` will overwrite `execution_payload` deterministically.
+~~~
+
+### 5g. Guardrails & Least-Privilege IAM (`prompts/modules/guardrails_iam.md`)
+~~~text
+Enforce least-privilege IAM and deterministic guardrail invariants on all proposed containment actions.
+Reject wildcard IAM permissions (`"Action": "*"`, `"Resource": "*"`), unallowlisted `ActionType` values, and unmitigated high-risk actions (`risk_score >= 3`).
+Escalate ambiguous or policy-violating actions to `QUARANTINE` (`quarantined=True`).
+~~~
+
+### 5h. MCP Runbooks & Signed Plan Dispatch (`prompts/modules/mcp_runbooks.md`)
+~~~text
+Execute SOC triage runbooks strictly through authenticated MCP tools (`security://` URI prefix).
+Always invoke `lookup_asset_context` and `recall_tenant_memory` before proposing containment actions.
+Verify HMAC-SHA256 `plan_signature` and anti-replay `expires_at` (<= 300s TTL) before dispatching any signed remediation plan.
+~~~
+
 ---
 
 ## 6. Cross-Model Adversarial Red-Team Audit Prompt (Phase 12)

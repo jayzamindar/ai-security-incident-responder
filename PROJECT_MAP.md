@@ -26,20 +26,24 @@
 
 ## Scaffold Target Layout (`src/ai_security_incident_responder/`)
 - `config.py` - Pydantic settings, model identifiers, memory/token thresholds, secrets.
-- `models/` - Pydantic v2 data contracts, ActionType Enum, telemetry, plans.
+- `models/` - Pydantic v2 data contracts, ActionType Enum, telemetry, signed plans (`PlanIdempotencyStore`, `require_signing_secret`).
 - `guardrails/` - Safety scoring (`GREEN`/`YELLOW`/`RED`/`QUARANTINE`), deterministic templates, PII/key redaction.
 - `heuristics/` - Offline deterministic security rules (`ip`, `key_rotation`, `account`, `host_isolation`) & `config/protected_assets.json`.
-- `reasoner/` - Gemini client (`thinkingBudget`, `responseSchema`), OpenRouter fallback, `<untrusted_telemetry_data>`.
+- `reasoner/` - Gemini client (`thinkingBudget`, `responseSchema`, backoff/RAM/cost breakers), OpenRouter fallback (`<think>` stripping), `ReasonerCascade`, `<untrusted_telemetry_data>` compiler, and `skills_loader.py`.
 - `ledger/` - SQLite WAL (`data/security_ledger.db`) with per-op `FileLock` & `MemoryService` (`tenant_id`).
 - `mcp/` - Dual-transport MCP (`stdio` / `/v1/sse`) + in-process A2A sub-router (`/.well-known/agent.json`, `/v1/a2a/tasks`).
 - `observability.py` - OpenTelemetry spans, metrics, and structured logging.
 - `cli.py` - Click console entrypoint commands (`ai-security-incident-responder`).
 
+## Runtime Prompt Modules (`prompts/modules/`)
+- `system_core.md`, `fallback_parser.md`, `key_rotation.md`, `ip_containment.md`, `account_lockout.md`, `host_isolation.md`, `guardrails_iam.md`, `mcp_runbooks.md` (synchronized with `modular_prompt.md`).
+
 ## Portable Agent Skills (`skills/`)
-- `skills/<skill_name>/SKILL.md` - Portable capability manifests & typed contracts (path-traversal & symlink guarded).
+- `skills/ip-containment/SKILL.md`, `skills/key-rotation/SKILL.md`, `skills/account-lockout/SKILL.md`, `skills/host-isolation/SKILL.md` - Portable capability manifests & typed contracts (path-traversal & symlink guarded).
 
 ## Test Suite Layout (`tests/`)
 - `test_schemas.py` - Contract validation, ActionType enum allowlist tests.
+- `test_phase2_contracts.py` - Baseline module imports, guardrails, heuristics, reasoner, ledger, MCP, and CLI contract tests.
 - `test_heuristics.py` - Heuristic rule coverage, catalog fallback verification.
 - `test_reasoner.py` - LLM reasoning, responseSchema sanitization, cascade tests.
 - `test_mcp.py` - stdio and SSE transport protocols, 10MB limits, auth verification.
