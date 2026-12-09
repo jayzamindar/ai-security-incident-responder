@@ -1,0 +1,116 @@
+apiVersion: 2024-03-01
+location: eastus
+name: ai-security-incident-responder
+properties:
+  managedEnvironmentId: /subscriptions/SUBSCRIPTION_ID/resourceGroups/secops-rg/providers/Microsoft.App/managedEnvironments/secops-env
+  identity:
+    type: SystemAssigned
+  configuration:
+    ingress:
+      external: true
+      targetPort: 8080
+      transport: auto
+      allowInsecure: false
+    secrets:
+      - name: mcp-api-key
+        keyVaultUrl: https://secops-kv.vault.azure.net/secrets/mcp-api-key
+        identity: system
+      - name: plan-signing-secret
+        keyVaultUrl: https://secops-kv.vault.azure.net/secrets/plan-signing-secret
+        identity: system
+      - name: webhook-secret
+        keyVaultUrl: https://secops-kv.vault.azure.net/secrets/ai-security-incident-responder-webhook-secret
+        identity: system
+      - name: gemini-api-key
+        keyVaultUrl: https://secops-kv.vault.azure.net/secrets/gemini-api-key
+        identity: system
+      - name: openrouter-api-key
+        keyVaultUrl: https://secops-kv.vault.azure.net/secrets/openrouter-api-key
+        identity: system
+  template:
+    scale:
+      minReplicas: 1
+      maxReplicas: 5
+    containers:
+      - name: ai-security-incident-responder
+        image: secopsregistry.azurecr.io/ai-security-incident-responder:prod
+        resources:
+          cpu: 1.0
+          memory: 2Gi
+        securityContext:
+          runAsUser: 10001
+          runAsGroup: 10001
+          runAsNonRoot: true
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        env:
+          - name: ENVIRONMENT
+            value: production
+          - name: REQUIRE_AUTH
+            value: "true"
+          - name: REQUIRE_HITL_FOR_YELLOW
+            value: "true"
+          - name: PORT
+            value: "8080"
+          - name: MAX_PAYLOAD_SIZE_BYTES
+            value: "10485760"
+          - name: MAX_OUTPUT_TOKENS
+            value: "8192"
+          - name: RAM_WATCHDOG_MB
+            value: "1750"
+          - name: GEMINI_MODEL_NAME
+            value: gemini-3.8-flash-high
+          - name: GEMINI_THINKING_BUDGET
+            value: "2048"
+          - name: SQLITE_DB_PATH
+            value: /app/data/security_ledger.db
+          - name: AUDIT_LOG_DIR
+            value: /app/audit_logs
+          - name: PROTECTED_ASSETS_PATH
+            value: /app/config/protected_assets.json
+          - name: MCP_API_KEY
+            secretRef: mcp-api-key
+          - name: PLAN_SIGNING_SECRET
+            secretRef: plan-signing-secret
+          - name: AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET
+            secretRef: webhook-secret
+          - name: GEMINI_API_KEY
+            secretRef: gemini-api-key
+          - name: OPENROUTER_API_KEY
+            secretRef: openrouter-api-key
+        volumeMounts:
+          - volumeName: tmp-ephemeral
+            mountPath: /tmp
+          - volumeName: security-ledger-data
+            mountPath: /app/data
+          - volumeName: security-audit-logs
+            mountPath: /app/audit_logs
+        probes:
+          - type: Liveness
+            httpGet:
+              path: /v1/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          - type: Readiness
+            httpGet:
+              path: /v1/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+    volumes:
+      - name: tmp-ephemeral
+        storageType: EmptyDir
+      - name: security-ledger-data
+        storageName: secops-ledger-fileshare
+        storageType: AzureFile
+      - name: security-audit-logs
+        storageName: secops-audit-fileshare
+        storageType: AzureFile

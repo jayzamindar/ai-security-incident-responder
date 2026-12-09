@@ -1,0 +1,123 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ai-security-incident-responder
+  labels:
+    cloud.googleapis.com/location: us-central1
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "10"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 40
+      timeoutSeconds: 300
+      serviceAccountName: ai-security-incident-responder@PROJECT_ID.iam.gserviceaccount.com
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+      containers:
+        - name: ai-security-incident-responder
+          image: us-central1-docker.pkg.dev/PROJECT_ID/secops/ai-security-incident-responder:prod
+          ports:
+            - name: http1
+              containerPort: 8080
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: 2048Mi
+          env:
+            - name: ENVIRONMENT
+              value: production
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: REQUIRE_HITL_FOR_YELLOW
+              value: "true"
+            - name: MAX_PAYLOAD_SIZE_BYTES
+              value: "10485760"
+            - name: MAX_OUTPUT_TOKENS
+              value: "8192"
+            - name: RAM_WATCHDOG_MB
+              value: "1750"
+            - name: GEMINI_MODEL_NAME
+              value: gemini-3.8-flash-high
+            - name: GEMINI_THINKING_BUDGET
+              value: "2048"
+            - name: SQLITE_DB_PATH
+              value: /app/data/security_ledger.db
+            - name: AUDIT_LOG_DIR
+              value: /app/audit_logs
+            - name: PROTECTED_ASSETS_PATH
+              value: /app/config/protected_assets.json
+            - name: MCP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-security-incident-responder-mcp-api-key
+                  key: latest
+            - name: PLAN_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ai-security-incident-responder-plan-signing-secret
+                  key: latest
+            - name: AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ai-security-incident-responder-webhook-secret
+                  key: latest
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-security-incident-responder-gemini-api-key
+                  key: latest
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ai-security-incident-responder-openrouter-api-key
+                  key: latest
+          volumeMounts:
+            - name: tmp-ephemeral
+              mountPath: /tmp
+            - name: security-ledger-data
+              mountPath: /app/data
+            - name: security-audit-logs
+              mountPath: /app/audit_logs
+          startupProbe:
+            httpGet:
+              path: /v1/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: tmp-ephemeral
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: security-ledger-data
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: security-audit-logs
+          emptyDir:
+            sizeLimit: 512Mi

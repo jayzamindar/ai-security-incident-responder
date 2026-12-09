@@ -1,0 +1,107 @@
+{
+  "family": "ai-security-incident-responder",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/aiSecurityIncidentResponderTaskRole",
+  "containerDefinitions": [
+    {
+      "name": "ai-security-incident-responder",
+      "image": "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/ai-security-incident-responder:prod",
+      "essential": true,
+      "user": "10001:10001",
+      "readonlyRootFilesystem": true,
+      "linuxParameters": {
+        "capabilities": {
+          "drop": ["ALL"]
+        },
+        "initProcessEnabled": true
+      },
+      "portMappings": [
+        {
+          "containerPort": 8080,
+          "hostPort": 8080,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "ENVIRONMENT", "value": "production" },
+        { "name": "REQUIRE_AUTH", "value": "true" },
+        { "name": "REQUIRE_HITL_FOR_YELLOW", "value": "true" },
+        { "name": "PORT", "value": "8080" },
+        { "name": "MAX_PAYLOAD_SIZE_BYTES", "value": "10485760" },
+        { "name": "MAX_OUTPUT_TOKENS", "value": "8192" },
+        { "name": "RAM_WATCHDOG_MB", "value": "1750" },
+        { "name": "GEMINI_MODEL_NAME", "value": "gemini-3.8-flash-high" },
+        { "name": "GEMINI_THINKING_BUDGET", "value": "2048" },
+        { "name": "SQLITE_DB_PATH", "value": "/app/data/security_ledger.db" },
+        { "name": "AUDIT_LOG_DIR", "value": "/app/audit_logs" },
+        { "name": "PROTECTED_ASSETS_PATH", "value": "/app/config/protected_assets.json" }
+      ],
+      "secrets": [
+        {
+          "name": "MCP_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ai-security-incident-responder/mcp-api-key"
+        },
+        {
+          "name": "PLAN_SIGNING_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ai-security-incident-responder/plan-signing-secret"
+        },
+        {
+          "name": "AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ai-security-incident-responder/webhook-secret"
+        },
+        {
+          "name": "GEMINI_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ai-security-incident-responder/gemini-api-key"
+        },
+        {
+          "name": "OPENROUTER_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:ACCOUNT_ID:secret:ai-security-incident-responder/openrouter-api-key"
+        }
+      ],
+      "mountPoints": [
+        { "sourceVolume": "tmp-ephemeral", "containerPath": "/tmp", "readOnly": false },
+        { "sourceVolume": "security-ledger-data", "containerPath": "/app/data", "readOnly": false },
+        { "sourceVolume": "security-audit-logs", "containerPath": "/app/audit_logs", "readOnly": false }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/v1/health', timeout=3)\""
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 15
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/ai-security-incident-responder",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ],
+  "volumes": [
+    { "name": "tmp-ephemeral" },
+    {
+      "name": "security-ledger-data",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "fs-00000000",
+        "transitEncryption": "ENABLED"
+      }
+    },
+    {
+      "name": "security-audit-logs",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "fs-00000000",
+        "transitEncryption": "ENABLED"
+      }
+    }
+  ]
+}
