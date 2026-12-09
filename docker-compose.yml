@@ -1,0 +1,45 @@
+services:
+  ai-security-incident-responder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-security-incident-responder:latest
+    container_name: ai-security-incident-responder
+    ports:
+      - "8080:8080"
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      REQUIRE_AUTH: ${REQUIRE_AUTH:-true}
+      MCP_API_KEY: ${MCP_API_KEY:-local-demo-key}
+      PLAN_SIGNING_SECRET: ${PLAN_SIGNING_SECRET:-local-demo-secret-32-chars-minimum-0000} # pragma: allowlist secret
+      SQLITE_DB_PATH: /app/data/security_ledger.db
+      AUDIT_LOG_DIR: /app/audit_logs
+      PROTECTED_ASSETS_PATH: /app/config/protected_assets.json
+    volumes:
+      - security_ledger_data:/app/data
+      - security_audit_logs:/app/audit_logs
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  security_ledger_data:
+  security_audit_logs:
