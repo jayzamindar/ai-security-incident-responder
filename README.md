@@ -3,7 +3,7 @@
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=github-actions&logoColor=white)](.github/workflows/ci.yml)
 [![Python 3.13+](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Coverage >=90%](https://img.shields.io/badge/Coverage-%E2%89%A590%25-2EA44F)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary-lightgrey.svg)](pyproject.toml)
 [![Release](https://img.shields.io/badge/Release-v1.0.0-blue)](Enterprise_Blueprint.md)
 
 > **AI Security Incident Responder eliminates unverified AI execution risks by pairing constrained LLM reasoning with deterministic guardrails, cryptographic HMAC-SHA256 plan sealing, and offline heuristic fallbacks inside a 2048MB container.**
@@ -152,7 +152,7 @@ flowchart TD
     N1 --> N2{"2. GuardrailEngine Risk &<br/>ActionType Enum Classifier"}
     N2 -->|"GREEN Tier 1: Risk 1 (LOG_BENIGN_ALERT)"| T1["3. GREEN Tier 1: Auto-Approved Closure<br/>(Read-Only Audit Receipt + HMAC Seal)"]
     N2 -->|"YELLOW Tier 2: Risk 2 (BLOCK_EXTERNAL_IP / ESCALATE_INCIDENT_REVIEW)"| T2["4. YELLOW Tier 2: Dry-Run Plan Default<br/>(External CIDR Check + Rollback, auto_dispatch=False)"]
-    N2 -->|"RED Tier 3: Risk 3-4 (ROTATE_COMPROMISED_KEY / LOCK_USER_ACCOUNT / ISOLATE_PRODUCTION_HOST)"| T3["5. RED Tier 3: Mandatory HITL Sign-Off<br/>(prod-svc-*/admin-* Gate + Snapshot Rollback)"]
+    N2 -->|"RED Tier 3: Risk 3-5 (ROTATE_COMPROMISED_KEY / LOCK_USER_ACCOUNT / ISOLATE_PRODUCTION_HOST)"| T3["5. RED Tier 3: Mandatory HITL Sign-Off<br/>(prod-svc-*/admin-* Gate + Snapshot Rollback)"]
     N2 -->|"QUARANTINE: Invalid Enum / Protected Asset / Missing Rollback"| T4["6. Fail-Closed Quarantine<br/>(quarantined=True, Zero Execution)"]
     T1 --> N7["7. SQLite WAL Ledger & OTel Audit Trail<br/>(PII/Key Redacted + FileLock Write)"]
     T2 --> N7
@@ -176,7 +176,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- | :--- |
 | **Tier 1: `GREEN`** | Green (`#1b5e20`) | `LOG_BENIGN_ALERT` (Safety Risk Score `1`, read-only closure) | **100% Automated** — Deterministic audit receipt & canonical HMAC-SHA256 seal | Redacted receipt + OTel span written to SQLite WAL ledger |
 | **Tier 2: `YELLOW`** | Yellow (`#b26a00`) | `BLOCK_EXTERNAL_IP` or `ESCALATE_INCIDENT_REVIEW` (Risk Score `2`, non-allowlisted external IP) | **Dry-Run Default (`auto_dispatch=False`)** — Signed plan + deterministic rollback; live dispatch requires `REQUIRE_HITL_FOR_YELLOW=false` + dispatch flag | Signed plan (`<=300s` TTL) + rollback script persisted |
-| **Tier 3: `RED`** | Red (`#c62828`) | `ROTATE_COMPROMISED_KEY`, `LOCK_USER_ACCOUNT`, or `ISOLATE_PRODUCTION_HOST` (Risk Score `3–4`, or `prod-svc-*`/`admin-*`) | **Human-in-the-Loop (HITL)** — `requires_hitl=True` + validated rollback token required before execution | Pending/approved HITL state + operator identity logged |
+| **Tier 3: `RED`** | Red (`#c62828`) | `ROTATE_COMPROMISED_KEY`, `LOCK_USER_ACCOUNT`, or `ISOLATE_PRODUCTION_HOST` (Risk Score `3–5`, or `prod-svc-*`/`admin-*`) | **Human-in-the-Loop (HITL)** — `requires_hitl=True` + validated rollback token required before execution | Pending/approved HITL state + operator identity logged |
 | **Fail-Closed `QUARANTINE`** | Dark Red (`#4a0007`) | `INVALID_ACTION_ENUM_TYPE`, `PROTECTED_INTERNAL_ASSET` (RFC 1918/loopback/allowlist), `MISSING_MANDATORY_ROLLBACK`, or `CatalogNotFoundError` | **Hard Rejection** — `quarantined=True`, zero command execution, fail-closed response | Quarantine reason code + redacted proposal sealed in ledger |
 
 > **Semantic Color-Harmony Guardrail (Traffic-Light Override Rule):**
@@ -220,7 +220,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Runtime** | Python 3.13+ (`python:3.13-slim`) | Modern typing, `asyncio` performance, minimal non-root container footprint |
 | **Validation** | Pydantic v2 (`extra="forbid", frozen=True`) | Immutable data contracts and strict JSON Schema generation |
-| **AI Orchestration** | Permits any multi-agent, RAG, or MCP orchestration framework (including LangChain, LangGraph, LlamaIndex, CrewAI, AutoGen, Google ADK, or direct typed SDKs) provided that all inter-agent messages, retrieval chunks, state schemas, and data contracts strictly enforce Pydantic v2 validation (extra='forbid', frozen=True) and all external actions/tools are encapsulated inside deterministic GuardrailEngine wrappers. | Typed multi-tier reasoning with cost and RAM circuit breakers |
+| **AI Orchestration** | Direct Typed SDK (`httpx`) + 3-Tier `ReasonerCascade` + In-Process A2A | Typed async Gemini -> OpenRouter -> offline heuristics cascade with cost and RAM circuit breakers |
 | **API & MCP** | FastAPI + Uvicorn + Starlette SSE + `stdio` | Dual-transport MCP (`security://`) + in-process A2A sub-router with 10MB body guard |
 | **Persistence / Vector** | SQLite WAL + `filelock` + JSONL | Zero-infrastructure ACID audit ledger with non-blocking MVCC reads |
 | **Observability** | OpenTelemetry API/SDK + JSON logs | Vendor-neutral tracing, metrics, and secret-scrubbed access logs |
@@ -254,7 +254,7 @@ flowchart TD
 │   ├── ledger/                    # SQLite WAL + per-op FileLock writes & JSONL rotation
 │   ├── mcp/                       # FastAPI/SSE + stdio JSON-RPC 2.0 gateway & 10MB cap
 │   ├── observability.py           # OpenTelemetry spans/metrics & secret-scrubbed JSON logs
-│   └── cli.py                     # Typer/Click CLI entrypoint (ai-security-incident-responder)
+│   └── cli.py                     # Click CLI entrypoint (ai-security-incident-responder)
 ├── tests/                         # Unit, integration, concurrency & security test suites
 ├── evals/
 │   └── golden_cases.json          # Deterministic golden evaluation & regression cases
@@ -266,10 +266,9 @@ flowchart TD
 ├── GEMINI.md                      # Master engineering & security handbook
 ├── Enterprise_Blueprint.md        # Phase-by-phase production build blueprint
 ├── CHEATSHEET.md                  # Executive study guide & architect Q&A
-├── CHEATSHEET_TEMPLATE.md         # Parameterized executive & interview study guide template
 ├── PROJECT_MAP.md                 # Compact module-to-symbol repository index
 ├── modular_prompt.md              # Centralized prompt registry
-├── BUILD_PROMPT.md                # Replayable Phase -1 to Phase 12 build prompt chain
+├── Blueprint_Production_Readiness_Report.md # 8-pillar SRE readiness sign-off
 ├── AUDIT_REMEDIATION_LOG.md       # Phase completion, FinOps & security remediation trail
 └── Blueprint_Debug_Log.md         # Historical incident resolutions & edge-case traps
 ```
@@ -284,19 +283,17 @@ flowchart TD
 - [System Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md) — Numbered C4 diagrams, sequence flows, and subsystem boundaries.
 - [Deployment Guide (`docs/Cloud_Deployment_Guide.md`)](docs/Cloud_Deployment_Guide.md) — Turnkey deployment runbook for Standard Enterprise Cloud (AWS / Azure / Kubernetes).
 - [Monitoring & Observability (`docs/MONITORING_AND_OBSERVABILITY.md`)](docs/MONITORING_AND_OBSERVABILITY.md) — Four Golden Signals, telemetry, and alerting.
-- [Manual Testing & Live Data Guide](docs/MANUAL_TESTING_GUIDE.md) — Copy-pasteable PowerShell/Bash commands, sample JSON payloads, and end-to-end live walkthroughs.
 
 #### Governance, Study Guides, Evals & Audit Logs
 - [Master Engineering Handbook (`GEMINI.md`)](GEMINI.md) — Non-negotiable security invariants and engineering standards.
 - [Master Production Blueprint (`Enterprise_Blueprint.md`)](Enterprise_Blueprint.md) — Phase-by-phase build checklist and Definition of Done.
-- [Executive Study Cheatsheet (`CHEATSHEET.md`)](CHEATSHEET.md) — 45-second screen-share hook, quick-recall table, trade-offs, and 12 Principal AI Architect Q&As (generated from [`CHEATSHEET_TEMPLATE.md`](CHEATSHEET_TEMPLATE.md)).
+- [Production Readiness Report (`Blueprint_Production_Readiness_Report.md`)](Blueprint_Production_Readiness_Report.md) — 8-pillar 100/100 SRE readiness sign-off and final FinOps summary.
+- [Executive Study Cheatsheet (`CHEATSHEET.md`)](CHEATSHEET.md) — 45-second screen-share hook, quick-recall table, trade-offs, and 14 Principal AI Architect Q&As.
 - [Compact Repository Index (`PROJECT_MAP.md`)](PROJECT_MAP.md) — Module-to-symbol map for targeted context reads.
 - [Prompt Registry (`modular_prompt.md`)](modular_prompt.md) — Centralized versioned prompt catalog.
-- [Build Prompt Chain (`BUILD_PROMPT.md`)](BUILD_PROMPT.md) — Replayable Phase -1 to Phase 12 build prompt chain.
 - [Golden Evaluation Dataset (`evals/golden_cases.json`)](evals/golden_cases.json) — Deterministic regression and guardrail verification cases.
 - [Debug & Loophole Registry (`Blueprint_Debug_Log.md`)](Blueprint_Debug_Log.md) — Historical incident resolutions and edge-case traps.
-- [Audit Remediation Log (`AUDIT_REMEDIATION_LOG.md`)](AUDIT_REMEDIATION_LOG.md) — Phase completion and security remediation trail.
-- [Forensics Audit Report (`Forensics.md`)](Forensics.md) — On-demand read-only security and compliance forensics report.
+- [Audit Remediation Log (`AUDIT_REMEDIATION_LOG.md`)](AUDIT_REMEDIATION_LOG.md) — Phase completion, FinOps ledger, and security remediation trail.
 
 ---
 
@@ -316,7 +313,8 @@ export MCP_API_KEY="replace-with-mcp-api-key"
 
 # 3. Run CLI or launch MCP server
 ai-security-incident-responder --help
-ai-security-incident-responder serve --transport sse --port 8080
+ai-security-incident-responder dry-run
+ai-security-incident-responder serve-sse --port 8080
 ```
 
 For production containerization and cloud deployment (`Standard Enterprise Cloud (AWS / Azure / Kubernetes)`), follow [docs/Cloud_Deployment_Guide.md](docs/Cloud_Deployment_Guide.md).
@@ -328,5 +326,5 @@ For production containerization and cloud deployment (`Standard Enterprise Cloud
 Run the consolidated local verification gate before every commit or phase sign-off:
 
 ```bash
-ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short --cov=src/ai_security_incident_responder --cov-report=term:skip-covered --cov-fail-under=90
+ruff check src tests && ruff format --check src tests && python -m mypy src && python -m pytest --cov=ai_security_incident_responder --cov-report=term:skip-covered --cov-fail-under=90
 ```

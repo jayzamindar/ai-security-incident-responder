@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -17,22 +18,19 @@ ALLOWED_GEMINI_FIELDS: frozenset[str] = frozenset(
 MAX_READ_LINES = 800
 MAX_READ_BYTES = 46_080
 
-_INJECTION_DELIMITERS: tuple[tuple[str, str], ...] = (
-    ("<untrusted_telemetry_data>", "[untrusted_telemetry_data]"),
-    ("</untrusted_telemetry_data>", "[/untrusted_telemetry_data]"),
-    ("<system>", "[system]"),
-    ("</system>", "[/system]"),
-    ("<instructions>", "[instructions]"),
-    ("</instructions>", "[/instructions]"),
+_INJECTION_TAG_RE = re.compile(
+    r"<(/?)\s*(untrusted_telemetry_data|system|instructions)\b[^>]*>",
+    re.IGNORECASE,
 )
 
 
 def sanitize_prompt_text(text: str) -> str:
     """Normalize Unicode NFKC and neutralize XML-style prompt-injection delimiters."""
     normalized = unicodedata.normalize("NFKC", text)
-    for raw_tag, safe_tag in _INJECTION_DELIMITERS:
-        normalized = normalized.replace(raw_tag, safe_tag)
-    return normalized
+    return _INJECTION_TAG_RE.sub(
+        lambda match: f"[{match.group(1)}{match.group(2).lower()}]",
+        normalized,
+    )
 
 
 def wrap_untrusted_telemetry(data: str) -> str:

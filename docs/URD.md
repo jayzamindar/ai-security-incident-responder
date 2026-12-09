@@ -34,7 +34,7 @@
 
 | Interface | Transport / Entrypoint | Auth & Limits |
 |---|---|---|
-| **CLI** | `ai-security-incident-responder` (`triage`, `serve`, `eval`, `verify`) | `--dry-run` default for Tier 2; UTF-8 I/O |
+| **CLI** | `ai-security-incident-responder` (`triage`, `dry-run`, `eval`, `serve-stdio`, `serve-sse`) | `--dry-run` default for Tier 2; UTF-8 I/O |
 | **MCP `stdio`** | `sys.stdin` / `sys.stdout` JSON-RPC 2.0 | Logs to `sys.stderr`; 10MB frame cap |
 | **MCP `SSE`** | FastAPI `/v1/sse`, `/v1/messages`, `/v1/health`, `/v1/ready` | `hmac.compare_digest()` API key; 10MB streaming cap |
 | **A2A Sub-Router** | `GET /.well-known/agent.json`, `POST /v1/a2a/tasks` | Same auth + HMAC seal + SSRF check + `depth <= 3` |

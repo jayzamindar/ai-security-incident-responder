@@ -29,7 +29,7 @@ def build_execution_payload(action_type: ActionType, target: str) -> ExecutionPa
         )
 
     if action_type == "BLOCK_EXTERNAL_IP":
-        network = ipaddress.ip_network(target.strip(), strict=False)
+        network = ipaddress.ip_network(normalize_identifier(target), strict=False)
         cidr = str(network)
         return ExecutionPayload(
             firewall_rule=f"DENY INBOUND FROM {cidr} TO ANY",

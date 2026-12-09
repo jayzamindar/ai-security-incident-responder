@@ -23,7 +23,7 @@ All domain models enforce `ConfigDict(extra="forbid", frozen=True)`:
 - **Traffic-Light Risk Tiers:**
   - `GREEN` (Risk `1`): `LOG_BENIGN_ALERT` — Auto-approved closure + audit receipt.
   - `YELLOW` (Risk `2`): `BLOCK_EXTERNAL_IP`, `ESCALATE_INCIDENT_REVIEW` — Dry-run/plan mode by default (`auto_dispatch=False`); requires `REQUIRE_HITL_FOR_YELLOW=false` + explicit dispatch flag for live execution.
-  - `RED` (Risk `3–4`): `ROTATE_COMPROMISED_KEY`, `LOCK_USER_ACCOUNT`, `ISOLATE_PRODUCTION_HOST` — Mandatory `requires_hitl=True` + validated rollback token.
+  - `RED` (Risk `3–5`): `ROTATE_COMPROMISED_KEY`, `LOCK_USER_ACCOUNT`, `ISOLATE_PRODUCTION_HOST` — Mandatory `requires_hitl=True` + validated rollback token.
   - `QUARANTINE`: Any violation (`INVALID_ACTION_ENUM_TYPE`, `PROTECTED_INTERNAL_ASSET`, `MISSING_MANDATORY_ROLLBACK`).
 - **Anti-Replay & Idempotency Fields:** `plan_id` (monotonic nonce / `idempotency_key`), `issued_at` (ISO-8601 UTC), `expires_at` (`issued_at + <=300s`), `plan_digest` (SHA-256), `plan_signature` (HMAC-SHA256).
 

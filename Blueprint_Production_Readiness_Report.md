@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Readiness Verdict
 
-`ai-security-incident-responder` has completed Phases 0–9 and Phase 10.1–10.3 verification with zero open defects, zero linter/type errors, zero test warnings, and `94.22%` branch and line coverage (`74 passed in 2.83s`, well under the `15s` ceiling). All security controls, AI reasoning safety invariants, SOC guardrails, and SQLite/async concurrency bounds are backed by automated regression suites in `tests/test_phase8_deploy.py` and `tests/test_phase9_hardening.py`.
+`ai-security-incident-responder` has completed Phases 0–12 verification with zero open defects, zero linter/type errors, zero test warnings, and `94.21%` branch and line coverage (`77 passed in 2.99s`, well under the `15s` ceiling). All security controls, AI reasoning safety invariants, SOC guardrails, adversarial audit remediations (`ADV-001`–`ADV-003`), and SQLite/async concurrency bounds are backed by automated regression suites in `tests/test_phase8_deploy.py`, `tests/test_phase9_hardening.py`, and `tests/test_phase12_audit.py`.
 
 ---
 
@@ -25,7 +25,7 @@
 | 5 | Concurrency, Persistence & Data Durability | 15 | 15 / 15 | **PASS** | `ledger/store.py`, `ledger/jsonl_exporter.py`, `ledger/memory.py`, `tests/test_ledger.py` |
 | 6 | Observability & Telemetry Hygiene | 10 | 10 / 10 | **PASS** | `observability.py`, `models/audit.py`, `tests/test_ledger.py`, `tests/test_mcp.py` |
 | 7 | Container Hardening & Multi-Cloud Deployment | 10 | 10 / 10 | **PASS** | `Dockerfile`, `docker-compose.prod.yml`, `deploy/*`, `docs/Cloud_Deployment_Guide.md`, `tests/test_phase8_deploy.py` |
-| 8 | CI/CD Supply-Chain, Code Quality & Test Integrity | 10 | 10 / 10 | **PASS** | `.github/workflows/ci.yml`, `uv.lock`, `ruff`, `mypy`, `pytest` (`74 passed`, `94.22%`) |
+| 8 | CI/CD Supply-Chain, Code Quality & Test Integrity | 10 | 10 / 10 | **PASS** | `.github/workflows/ci.yml`, `uv.lock`, `ruff`, `mypy`, `pytest` (`77 passed`, `94.21%`) |
 | **Total** | **All 8 Operational Pillars** | **100** | **100 / 100** | **PASS** | **Verified on `2026-12-08`** |
 
 ---
@@ -76,9 +76,9 @@
 - **CI Gates (`.github/workflows/ci.yml`):** `uv lock --check`, `ruff check`, `ruff format --check`, `mypy src`, `pytest --cov >= 90%`, `pip-audit --strict`, PEP 639 license allowlist, and secret scan.
 - **Local Verification Snapshot:**
   - `ruff check src tests`: `All checks passed!`
-  - `ruff format --check src tests`: `44 files already formatted`
+  - `ruff format --check src tests`: `45 files already formatted`
   - `python -m mypy src`: `Success: no issues found in 34 source files`
-  - `python -m pytest --cov=ai_security_incident_responder --cov-report=term:skip-covered --cov-fail-under=90`: `74 passed in 2.83s` (`94.22%` coverage, `0` warnings)
+  - `python -m pytest --cov=ai_security_incident_responder --cov-report=term:skip-covered --cov-fail-under=90`: `77 passed in 2.99s` (`94.21%` coverage, `0` warnings)
 
 ---
 
@@ -89,3 +89,14 @@
 | Principal AI Systems Architect | **APPROVED** | All 6 `ActionType` tiers, `ReasonerCascade`, and zero-hallucination guardrails verified. |
 | Lead SRE | **APPROVED** | `2048MB` ceiling, `1750MB` RAM watchdog, SQLite WAL + `FileLock`, and multi-cloud manifests verified. |
 | Staff Security Engineer | **APPROVED** | Fail-closed auth, HMAC-SHA256 anti-replay (`<=300s`), 10MB limits, and CIS non-root containers verified. |
+
+---
+
+## 5. Final Build Token & Cost Summary (`v1.0.0`)
+
+| Metric | Initial Estimate (Phase -1) | Final Cumulative Actual (Phase 12.5) | Variance |
+|---|---|---|---|
+| **Active Coding Model(s)** | `Gemini 4 Hydrogen (Medium)` | `Gemini 4 Hydrogen (Medium)` | `0%` (On-Plan) |
+| **Total Input Tokens** | `1,410,000` | `312,000` (`[Est. chars//4]`) | `-77.9%` (`-1,098,000`) |
+| **Total Output Tokens** | `325,000` | `99,000` (`[Est. chars//4]`) | `-69.5%` (`-226,000`) |
+| **Total Build Cost (USD)** | `$3.39` (`[Estimated Planning Rate]`) | `$0.886` (`[Est. chars//4]`) | `-73.9%` (`-$2.504`) |

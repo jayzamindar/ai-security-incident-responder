@@ -51,6 +51,7 @@
 - `test_phase7_coverage.py` - CLI `serve-stdio`/`serve-sse`, SSE auth/content-length/A2A validation, stdio framing, and JSONL edge-case tests.
 - `test_phase8_deploy.py` - Phase 8 CIS Docker, multi-cloud manifest, and serverless blueprint invariant tests.
 - `test_phase9_hardening.py` - Phase 9 security hardening regression suite (dual auth, 10MB HTTP 413/stdio, `asyncio.to_thread()`, HMAC anti-replay, NFKC/CIDR quarantine, zero-wildcard IAM, OpenAPI 3.0 sanitization, `<think>`/anti-injection, `SensitiveQueryParamFilter`, WAL+`FileLock`).
+- `test_phase12_audit.py` - Phase 12 adversarial red-team & cross-document invariant regression tests (`ADV-001`–`ADV-003`).
 
 ## CI/CD & Container Packaging
 - `.github/workflows/ci.yml` - Python 3.13/3.14 matrix, `ruff`, `mypy`, `pytest --cov >= 90%`, `pip-audit`, `uv.lock`, PEP 639 license & secret scans.

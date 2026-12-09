@@ -95,7 +95,7 @@ Use this 4-step walkthrough when presenting `AI Security Incident Responder` in 
 
 | Metric | Initial Estimate (Phase -1) | Final Cumulative Actual (Phase 12.5) | Variance |
 |---|---|---|---|
-| **Active Coding Model(s)** | `Gemini 4 Hydrogen (Medium)` | *Synced in Phase 12.5* | — |
-| **Total Input Tokens** | `1,410,000` | *Synced in Phase 12.5* | *Pending* |
-| **Total Output Tokens** | `325,000` | *Synced in Phase 12.5* | *Pending* |
-| **Total Build Cost (USD)** | `$3.39` (`[Estimated Planning Rate]`) | *Synced in Phase 12.5* | *Pending* |
+| **Active Coding Model(s)** | `Gemini 4 Hydrogen (Medium)` | `Gemini 4 Hydrogen (Medium)` | `0%` (On-Plan) |
+| **Total Input Tokens** | `1,410,000` | `312,000` (`[Est. chars//4]`) | `-77.9%` (`-1,098,000`) |
+| **Total Output Tokens** | `325,000` | `99,000` (`[Est. chars//4]`) | `-69.5%` (`-226,000`) |
+| **Total Build Cost (USD)** | `$3.39` (`[Estimated Planning Rate]`) | `$0.886` (`[Est. chars//4]`) | `-73.9%` (`-$2.504`) |
