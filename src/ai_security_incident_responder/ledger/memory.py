@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import unicodedata
 from datetime import UTC, datetime, timedelta
 
 from ai_security_incident_responder.guardrails.redaction import (
@@ -37,7 +38,8 @@ class MemoryService:
         created_at = now if now is not None else datetime.now(UTC)
         expires_at = created_at + timedelta(days=self._ttl_days)
         clean_entity = normalize_identifier(entity_key)
-        clean_summary = sanitize_prompt_text(redact_emails(summary))
+        normalized_summary = unicodedata.normalize("NFKC", summary)
+        clean_summary = sanitize_prompt_text(redact_emails(normalized_summary))
         record = MemoryRecord(
             memory_id=memory_id,
             tenant_id=tenant_id,
@@ -92,11 +94,13 @@ class MemoryService:
         tenant_id: str,
         entity_key: str | None = None,
         top_k: int = 5,
+        max_tokens: int = 1500,
         now: datetime | None = None,
     ) -> list[str]:
-        """Recall active tenant memories wrapped in <untrusted_telemetry_data>."""
+        """Recall active tenant memories wrapped in <untrusted_telemetry_data> (< 1500 tokens)."""
         check_time = (now if now is not None else datetime.now(UTC)).isoformat()
         bounded_k = max(1, min(top_k, 5))
+        token_ceiling = max(1, min(max_tokens, 1500))
         conn = self._store._connect()
         try:
             if entity_key is not None:
@@ -120,6 +124,42 @@ class MemoryService:
                     """,
                     (tenant_id, check_time, bounded_k),
                 ).fetchall()
-            return [wrap_untrusted_telemetry(str(row["summary"])) for row in rows]
+            recalled: list[str] = []
+            used_tokens = 0
+            for row in rows:
+                wrapped = wrap_untrusted_telemetry(str(row["summary"]))
+                est_tokens = max(1, (len(wrapped) + 3) // 4)
+                if used_tokens + est_tokens >= token_ceiling:
+                    break
+                recalled.append(wrapped)
+                used_tokens += est_tokens
+            return recalled
+        finally:
+            conn.close()
+
+    def prune_expired(self, now: datetime | None = None) -> int:
+        """Delete expired memory records under write-only FileLock."""
+        cutoff = (now if now is not None else datetime.now(UTC)).isoformat()
+        with self._store._write_lock():
+            conn = self._store._connect()
+            try:
+                with conn:
+                    cursor = conn.execute(
+                        "DELETE FROM tenant_memories WHERE expires_at <= ?;",
+                        (cutoff,),
+                    )
+                    return int(cursor.rowcount)
+            finally:
+                conn.close()
+
+    def count_tenant_memories(self, tenant_id: str) -> int:
+        """Count stored memories for a tenant via MVCC read (bypasses FileLock)."""
+        conn = self._store._connect()
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM tenant_memories WHERE tenant_id = ?;",
+                (tenant_id,),
+            ).fetchone()
+            return int(row[0])
         finally:
             conn.close()

@@ -5,26 +5,42 @@ from __future__ import annotations
 import asyncio
 import json
 import sqlite3
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
 from filelock import FileLock
 
-from ai_security_incident_responder.models.audit import AuditEvent
+from ai_security_incident_responder.ledger.jsonl_exporter import JsonlAuditExporter
+from ai_security_incident_responder.models.audit import AuditEvent, AuditMetricsSnapshot
 from ai_security_incident_responder.models.remediation import RemediationPlan
 
 
 class AuditLedgerStore:
     """SQLite WAL persistence with per-operation FileLock on writes and MVCC reads."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
-    def __init__(self, db_path: Path, filelock_timeout_sec: float = 10.0) -> None:
+    def __init__(
+        self,
+        db_path: Path,
+        filelock_timeout_sec: float = 10.0,
+        jsonl_exporter: JsonlAuditExporter | None = None,
+        wal_checkpoint_threshold_bytes: int = 50 * 1024 * 1024,
+    ) -> None:
         self._db_path = db_path
         self._lock_path = Path(f"{db_path}.lock")
         self._timeout = filelock_timeout_sec
+        self._jsonl_exporter = jsonl_exporter
+        self._wal_checkpoint_threshold_bytes = wal_checkpoint_threshold_bytes
+        self._metrics_lock = threading.Lock()
+        self._total_alerts_triaged = 0
+        self._quarantined_actions = 0
+        self._hitl_gated_plans = 0
+        self._containment_receipts = 0
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize_schema()
+        self._hydrate_metrics()
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path, timeout=5.0)
@@ -85,8 +101,76 @@ class AuditLedgerStore:
                             """
                         )
                         conn.execute("PRAGMA user_version = 1;")
+                if version < 2:
+                    with conn:
+                        conn.execute(
+                            """
+                            CREATE INDEX IF NOT EXISTS idx_audit_events_tenant_time
+                            ON audit_events(tenant_id, recorded_at DESC);
+                            """
+                        )
+                        conn.execute(
+                            """
+                            CREATE INDEX IF NOT EXISTS idx_tenant_memories_lookup
+                            ON tenant_memories(tenant_id, entity_key, expires_at);
+                            """
+                        )
+                        conn.execute("PRAGMA user_version = 2;")
             finally:
                 conn.close()
+
+    def _hydrate_metrics(self) -> None:
+        """Load initial audit counters via MVCC read (bypasses FileLock)."""
+        conn = self._connect()
+        try:
+            plans_count = int(conn.execute("SELECT COUNT(*) FROM remediation_plans;").fetchone()[0])
+            quarantined_count = int(
+                conn.execute("SELECT COUNT(*) FROM audit_events WHERE quarantined = 1;").fetchone()[
+                    0
+                ]
+            )
+            hitl_count = int(
+                conn.execute(
+                    """
+                    SELECT COUNT(*) FROM audit_events
+                    WHERE risk_tier IN ('RED', 'QUARANTINE') OR event_type = 'HITL_GATED';
+                    """
+                ).fetchone()[0]
+            )
+            receipt_count = int(
+                conn.execute(
+                    """
+                    SELECT COUNT(*) FROM audit_events
+                    WHERE event_type IN ('CONTAINMENT_EXECUTED', 'CONTAINMENT_RECEIPT');
+                    """
+                ).fetchone()[0]
+            )
+        finally:
+            conn.close()
+
+        with self._metrics_lock:
+            self._total_alerts_triaged = plans_count
+            self._quarantined_actions = quarantined_count
+            self._hitl_gated_plans = hitl_count
+            self._containment_receipts = receipt_count
+
+    def get_metrics(self) -> AuditMetricsSnapshot:
+        """Return a thread-safe immutable snapshot of accumulated ledger metrics."""
+        with self._metrics_lock:
+            return AuditMetricsSnapshot(
+                total_alerts_triaged=self._total_alerts_triaged,
+                quarantined_actions=self._quarantined_actions,
+                hitl_gated_plans=self._hitl_gated_plans,
+                containment_receipts=self._containment_receipts,
+            )
+
+    def get_schema_version(self) -> int:
+        """Return SQLite PRAGMA user_version via MVCC read (bypasses FileLock)."""
+        conn = self._connect()
+        try:
+            return int(conn.execute("PRAGMA user_version;").fetchone()[0])
+        finally:
+            conn.close()
 
     def save_plan(self, plan: RemediationPlan) -> RemediationPlan:
         """Persist signed plan idempotently; return existing cached plan on duplicate plan_id."""
@@ -115,6 +199,8 @@ class AuditLedgerStore:
                             plan.model_dump_json(),
                         ),
                     )
+                with self._metrics_lock:
+                    self._total_alerts_triaged += 1
                 return plan
             finally:
                 conn.close()
@@ -153,6 +239,22 @@ class AuditLedgerStore:
                     )
             finally:
                 conn.close()
+        with self._metrics_lock:
+            if event.event_type == "ALERT_TRIAGED":
+                self._total_alerts_triaged += 1
+            if event.quarantined:
+                self._quarantined_actions += 1
+            if event.risk_tier in ("RED", "QUARANTINE") or event.event_type == "HITL_GATED":
+                self._hitl_gated_plans += 1
+            if event.event_type in ("CONTAINMENT_EXECUTED", "CONTAINMENT_RECEIPT"):
+                self._containment_receipts += 1
+        if self._jsonl_exporter is not None:
+            self._jsonl_exporter.export_event(event)
+        self.maybe_checkpoint_wal()
+
+    async def append_event_async(self, event: AuditEvent) -> None:
+        """Offload synchronous FileLock event append to worker thread."""
+        await asyncio.to_thread(self.append_event, event)
 
     def get_plan(self, plan_id: str) -> RemediationPlan | None:
         """Read plan via SQLite WAL MVCC (bypasses FileLock)."""
@@ -212,3 +314,19 @@ class AuditLedgerStore:
                 conn.execute(f"PRAGMA wal_checkpoint({safe_mode});")
             finally:
                 conn.close()
+
+    async def checkpoint_wal_async(self, mode: str = "PASSIVE") -> None:
+        """Offload WAL checkpoint to worker thread."""
+        await asyncio.to_thread(self.checkpoint_wal, mode)
+
+    def maybe_checkpoint_wal(self) -> str | None:
+        """Run TRUNCATE checkpoint if *.db-wal exceeds configured threshold."""
+        wal_path = Path(f"{self._db_path}-wal")
+        if wal_path.exists() and wal_path.stat().st_size >= self._wal_checkpoint_threshold_bytes:
+            self.checkpoint_wal("TRUNCATE")
+            return "TRUNCATE"
+        return None
+
+    def shutdown(self) -> None:
+        """Flush WAL via TRUNCATE checkpoint on clean shutdown."""
+        self.checkpoint_wal("TRUNCATE")

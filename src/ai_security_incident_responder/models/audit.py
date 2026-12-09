@@ -39,3 +39,14 @@ class MemoryRecord(BaseModel):
     summary: str = Field(min_length=1, max_length=2000)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     expires_at: datetime
+
+
+class AuditMetricsSnapshot(BaseModel):
+    """Thread-safe snapshot of accumulated security audit ledger metrics."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    total_alerts_triaged: int = Field(default=0, ge=0)
+    quarantined_actions: int = Field(default=0, ge=0)
+    hitl_gated_plans: int = Field(default=0, ge=0)
+    containment_receipts: int = Field(default=0, ge=0)
