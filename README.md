@@ -291,6 +291,7 @@ flowchart TD
 - [Executive Study Cheatsheet (`CHEATSHEET.md`)](CHEATSHEET.md) — 45-second screen-share hook, quick-recall table, trade-offs, and 14 Principal AI Architect Q&As.
 - [Compact Repository Index (`PROJECT_MAP.md`)](PROJECT_MAP.md) — Module-to-symbol map for targeted context reads.
 - [Prompt Registry (`modular_prompt.md`)](modular_prompt.md) — Centralized versioned prompt catalog.
+- [Build Prompt Chain (BUILD_PROMPT.md)](BUILD_PROMPT.md) — Replayable Phase -1 through Phase 12 build prompt chain.
 - [Golden Evaluation Dataset (`evals/golden_cases.json`)](evals/golden_cases.json) — Deterministic regression and guardrail verification cases.
 - [Debug & Loophole Registry (`Blueprint_Debug_Log.md`)](Blueprint_Debug_Log.md) — Historical incident resolutions and edge-case traps.
 - [Audit Remediation Log (`AUDIT_REMEDIATION_LOG.md`)](AUDIT_REMEDIATION_LOG.md) — Phase completion, FinOps ledger, and security remediation trail.
@@ -299,17 +300,30 @@ flowchart TD
 
 ## 5. Quickstart & Multi-Cloud Installation
 
+### Where to Configure API Keys (`.env`)
+
+Copy [`.env.example`](.env.example) to a local `.env` file (ignored by Git via [`.gitignore`](.gitignore)) before running the CLI or MCP server:
+
+- **Windows (PowerShell):** `Copy-Item .env.example .env`
+- **macOS / Linux (Bash):** `cp .env.example .env`
+
+| Variable | Local Development (`ENVIRONMENT=development`) | Production (`ENVIRONMENT=production`) | Cloud Secret Manager Mapping |
+|---|---|---|---|
+| `GEMINI_API_KEY` | Optional (falls back to heuristics if unset) | Required for Primary Gemini reasoning | AWS Secrets Manager / Azure Key Vault / GCP Secret Manager |
+| `OPENROUTER_API_KEY` | Optional (Secondary fallback) | Recommended for 3-tier resilience | Cloud Secret Manager / K8s Secret |
+| `PLAN_SIGNING_SECRET` | Local placeholder (auto-signs plans) | **Required 32+ char random secret** (fail-closed) | Cloud Secret Manager / K8s Secret |
+| `AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET` | Local placeholder | **Required 32+ char random secret** (fail-closed) | Cloud Secret Manager / K8s Secret |
+| `MCP_API_KEY` | Optional when `REQUIRE_AUTH=false` | **Required 32+ char random secret** (`REQUIRE_AUTH=true`) | Cloud Secret Manager / K8s Secret |
+| `MAX_SESSION_TOKEN_BUDGET` / `DAILY_API_COST_LIMIT_USD` | `500000` / `10.00` | Tuned per tenant SLA | Container env / ConfigMap |
+
 ```bash
 # 1. Create virtual environment and install in editable mode
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
-# 2. Configure required secrets (fail-closed in production)
-export ENVIRONMENT=development
-export PLAN_SIGNING_SECRET="replace-with-32-byte-secret"
-export AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET="replace-with-webhook-secret"
-export MCP_API_KEY="replace-with-mcp-api-key"
+# 2. Copy environment template and configure keys
+cp .env.example .env  # Windows PowerShell: Copy-Item .env.example .env
 
 # 3. Run CLI or launch MCP server
 ai-security-incident-responder --help
