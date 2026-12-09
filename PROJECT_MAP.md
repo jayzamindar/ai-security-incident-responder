@@ -49,8 +49,11 @@
 - `test_mcp.py` - stdio and SSE transport protocols, 10MB limits, auth verification.
 - `test_ledger.py` - SQLite WAL concurrency, MVCC read-bypass, JSONL rotation/pruning, OpenTelemetry shutdown, and `MemoryService` tests.
 - `test_phase7_coverage.py` - CLI `serve-stdio`/`serve-sse`, SSE auth/content-length/A2A validation, stdio framing, and JSONL edge-case tests.
+- `test_phase8_deploy.py` - Phase 8 CIS Docker, multi-cloud manifest, and serverless blueprint invariant tests.
 - `test_phase9_hardening.py` - Cryptographic HMAC, anti-replay, Unicode normalization.
 
 ## CI/CD & Container Packaging
 - `.github/workflows/ci.yml` - Python 3.13/3.14 matrix, `ruff`, `mypy`, `pytest --cov >= 90%`, `pip-audit`, `uv.lock`, PEP 639 license & secret scans.
 - `Dockerfile` & `docker-compose.yml` - Multi-stage non-root (`10001:10001`) `python:3.13-slim` MCP SSE container with CIS hardening and health probes.
+- `docker-compose.prod.yml` & `Dockerfile.serverless` - Production (`2048m` cap, `/v1/health`) and serverless pay-per-request CIS-hardened container definitions.
+- `deploy/` - Turnkey `ai-security-incident-responder-deploy.sh`, `aws-ecs-task-definition.json`, `azure-container-app.yaml`, `gcp-cloud-run.yaml`, and `serverless/serverless-container.yaml`.
