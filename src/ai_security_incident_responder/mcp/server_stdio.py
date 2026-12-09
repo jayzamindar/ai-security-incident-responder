@@ -3,18 +3,31 @@
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from typing import Any, BinaryIO
 
 from ai_security_incident_responder.config import Settings
-
-PROTOCOL_VERSION = "2024-11-05"
-SECURITY_RESOURCE_URIS: tuple[str, ...] = (
-    "security://audit/ledger",
-    "security://policies/risk-matrix",
-    "security://config/protected-assets",
-    "security://runbooks/incident-triage",
+from ai_security_incident_responder.mcp.protocol import (
+    PROTOCOL_VERSION,
+    SECURITY_RESOURCES,
+    MCPProtocolHandler,
 )
+
+SECURITY_RESOURCE_URIS: tuple[str, ...] = tuple(item["uri"] for item in SECURITY_RESOURCES)
+
+
+def _configure_stderr_logging() -> None:
+    """Redirect root logging handlers to sys.stderr so stdout stays pure JSON-RPC."""
+    root = logging.getLogger()
+    for handler in list(root.handlers):
+        if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stdout:
+            root.removeHandler(handler)
+    if not any(
+        isinstance(handler, logging.StreamHandler) and handler.stream is sys.stderr
+        for handler in root.handlers
+    ):
+        root.addHandler(logging.StreamHandler(sys.stderr))
 
 
 class MCPStdioServer:
@@ -22,6 +35,7 @@ class MCPStdioServer:
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
+        self._handler = MCPProtocolHandler(settings)
 
     def handle_message(self, raw_line: bytes) -> dict[str, Any] | None:
         """Process a single JSON-RPC 2.0 frame enforcing 10MB ceiling."""
@@ -39,59 +53,78 @@ class MCPStdioServer:
                 "id": None,
                 "error": {"code": -32700, "message": "Parse error."},
             }
+        return self._handler.handle_request(request)
 
-        req_id = request.get("id")
-        method = request.get("method", "")
-
-        if method == "initialize":
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "protocolVersion": PROTOCOL_VERSION,
-                    "capabilities": {"resources": {}, "tools": {}},
-                    "serverInfo": {
-                        "name": "ai-security-incident-responder",
-                        "version": "0.1.0",
-                    },
-                },
-            }
-        if method == "resources/list":
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "resources": [{"uri": uri, "name": uri} for uri in SECURITY_RESOURCE_URIS]
-                },
-            }
-        if method == "ping":
-            return {"jsonrpc": "2.0", "id": req_id, "result": {}}
-
-        if req_id is None:
-            return None
-        return {
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "error": {"code": -32601, "message": f"Method not found: {method}"},
-        }
+    def _emit_response(self, out_stream: BinaryIO, response: dict[str, Any]) -> None:
+        encoded = (json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8")
+        out_stream.write(encoded)
+        out_stream.flush()
 
     def serve(
         self,
         stdin: BinaryIO | None = None,
         stdout: BinaryIO | None = None,
     ) -> None:
-        """Run line-delimited JSON-RPC 2.0 loop until EOF or BrokenPipeError."""
+        """Run line-delimited JSON-RPC 2.0 loop accumulating raw bytes to newline."""
+        _configure_stderr_logging()
         in_stream = stdin if stdin is not None else sys.stdin.buffer
         out_stream = stdout if stdout is not None else sys.stdout.buffer
+        max_bytes = self._settings.max_payload_size_bytes
+        buffer = bytearray()
+        oversized_discard = False
+
         try:
             while True:
-                line = in_stream.readline(self._settings.max_payload_size_bytes + 1)
-                if not line:
+                read_fn = getattr(in_stream, "read1", None)
+                chunk = read_fn(65536) if callable(read_fn) else in_stream.readline(max_bytes + 1)
+                if not chunk:
                     break
-                response = self.handle_message(line)
+                buffer.extend(chunk)
+
+                while True:
+                    nl_idx = buffer.find(b"\n")
+                    if nl_idx == -1:
+                        if len(buffer) > max_bytes:
+                            oversized_discard = True
+                            buffer.clear()
+                        break
+
+                    frame = bytes(buffer[:nl_idx])
+                    del buffer[: nl_idx + 1]
+
+                    if oversized_discard:
+                        oversized_discard = False
+                        self._emit_response(
+                            out_stream,
+                            {
+                                "jsonrpc": "2.0",
+                                "id": None,
+                                "error": {"code": -32600, "message": "Payload exceeds 10MB limit."},
+                            },
+                        )
+                        continue
+
+                    if not frame.strip():
+                        continue
+                    response = self.handle_message(frame)
+                    if response is not None:
+                        self._emit_response(out_stream, response)
+
+            if oversized_discard:
+                self._emit_response(
+                    out_stream,
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32600, "message": "Payload exceeds 10MB limit."},
+                    },
+                )
+            elif buffer.strip():
+                response = self.handle_message(bytes(buffer))
                 if response is not None:
-                    encoded = (json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8")
-                    out_stream.write(encoded)
-                    out_stream.flush()
+                    self._emit_response(out_stream, response)
         except (BrokenPipeError, EOFError):
             return
+
+
+__all__ = ["MCPStdioServer", "PROTOCOL_VERSION", "SECURITY_RESOURCE_URIS"]

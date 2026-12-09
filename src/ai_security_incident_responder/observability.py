@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 
-_API_KEY_QUERY_RE = re.compile(r"([?&]apiKey=)[^&\s]+", re.IGNORECASE)
+_API_KEY_QUERY_RE = re.compile(r"(apiKey=)[^&\s\"]+", re.IGNORECASE)
 
 
 class SensitiveQueryParamFilter(logging.Filter):
@@ -21,3 +21,11 @@ class SensitiveQueryParamFilter(logging.Filter):
                 for arg in record.args
             )
         return True
+
+
+def attach_uvicorn_access_filter() -> logging.Logger:
+    """Attach SensitiveQueryParamFilter to uvicorn.access logger idempotently."""
+    access_logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, SensitiveQueryParamFilter) for f in access_logger.filters):
+        access_logger.addFilter(SensitiveQueryParamFilter())
+    return access_logger

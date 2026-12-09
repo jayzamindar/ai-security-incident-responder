@@ -31,7 +31,7 @@
 - `heuristics/` - Offline deterministic security rules (`ip`, `key_rotation`, `account`, `host_isolation`) & `config/protected_assets.json`.
 - `reasoner/` - Gemini client (`thinkingBudget`, `responseSchema`, backoff/RAM/cost breakers), OpenRouter fallback (`<think>` stripping), `ReasonerCascade`, `<untrusted_telemetry_data>` compiler, and `skills_loader.py`.
 - `ledger/` - SQLite WAL (`data/security_ledger.db`) with per-op `FileLock` & `MemoryService` (`tenant_id`).
-- `mcp/` - Dual-transport MCP (`stdio` / `/v1/sse`) + in-process A2A sub-router (`/.well-known/agent.json`, `/v1/a2a/tasks`).
+- `mcp/` - Dual-transport MCP (`protocol.py`, `server_stdio.py`, `server_sse.py`) + in-process A2A sub-router (`/.well-known/agent.json`, `/v1/a2a/tasks`).
 - `observability.py` - OpenTelemetry spans, metrics, and structured logging.
 - `cli.py` - Click console entrypoint commands (`ai-security-incident-responder`).
 
