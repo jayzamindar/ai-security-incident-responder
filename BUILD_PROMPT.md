@@ -1,8 +1,8 @@
 # Build Prompt Chain (`BUILD_PROMPT.md`) — AI Security Incident Responder (`v1.0.0`)
 
-**Project:** AI Security Incident Responder (`ai-security-incident-responder`)  
-**Origin Blueprint:** `enterprise-ai-agent-blueprint`  
-**Release:** `v1.0.0` (`77 passed`, `94.21%` coverage, `0` warnings)  
+**Project:** AI Security Incident Responder (`ai-security-incident-responder`)
+**Origin Blueprint:** `enterprise-ai-agent-blueprint`
+**Release:** `v1.0.0` (`77 passed`, `94.21%` coverage, `0` warnings)
 **Target Standard:** Tier-1 Enterprise Production Grade (Python 3.13+, Pydantic v2, FastAPI/MCP, SQLite WAL, CIS Non-Root Docker)
 
 ---
@@ -256,4 +256,21 @@ Act as a Principal AI Systems Architect executing Phase 12 (Tasks 12.1–12.5; `
    - `ADV-003`: Synchronize all documentation (`README.md`, `CHEATSHEET.md`, `docs/*.md`, `PROJECT_MAP.md`, `Blueprint_Production_Readiness_Report.md`, `AUDIT_REMEDIATION_LOG.md`) against shipped CLI subcommands, Risk `3–5` `RED` tier, `pyproject.toml` dependencies, and dead-link removal.
    - Add permanent regression tests in `tests/test_phase12_audit.py` and score execution traces with the LLM-as-a-Judge 1–5 rubric (`5/5` Tool Selection, `5/5` Citation Groundedness, `5/5` Policy Adherence).
 3. Finalize `AUDIT_REMEDIATION_LOG.md` Section 3 cumulative FinOps totals, run the full verification gate (`77 passed`, `94.21%` coverage, `0` warnings), and tag `v1.0.0`.
+```
+
+---
+
+## 4. Incremental `v1.6.4` Governance Sync & Change Request (`CR-GUARD`) Prompts
+
+> **Incremental Append Rule (`v1.6.4`):** Every future phase execution or mid-build `CR-GUARD` change request (`CR-GATE-4`) MUST automatically append a timestamped, replayable prompt block to this section on disk (`encoding="utf-8"`), preserving all prior Phase -1 through Phase 12 entries.
+
+### `v1.6.4` Governance Retrofit & `BUILD_PROMPT.md` Synchronization
+```text
+Act as a Principal AI Systems Architect, Lead SRE, and Staff Security Engineer.
+Retrofit and synchronize `ai-security-incident-responder` to `v1.6.4` governance parity using strictly additive edits (`encoding="utf-8"`):
+
+1. Maintain `BUILD_PROMPT.md` at repository root as the complete replayable Phase -1 through Phase 12 + incremental `CR-GUARD` prompt ledger.
+2. Sync `v1.6.4` incremental `BUILD_PROMPT.md` append rules across `GEMINI.md` (Sections 7 & 8), `Enterprise_Blueprint.md` (Tenet 8 & Task 0.9), `CLAUDE.md`, `.cursorrules`, `modular_prompt.md`, and `PROJECT_MAP.md` (< 60 lines).
+3. Append `GEM-LH-041` and `EBP-LH-043` to `Blueprint_Debug_Log.md` and log the `v1.6.4` backfill in `AUDIT_REMEDIATION_LOG.md` (Section 2).
+4. Verify `ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short` (`>=90%` coverage, `0` warnings) and zero broken relative Markdown links.
 ```
