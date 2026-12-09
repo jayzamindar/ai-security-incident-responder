@@ -10,23 +10,23 @@
 # ------------------------------------------------------------------------------
 # [PROJECT_CONFIGURATION]
 # ------------------------------------------------------------------------------
-# Project Identifier:        {{PROJECT_ID}}
-# Target Package Name:       {{PACKAGE_NAME}}
-# Root Package Path:         src/{{PACKAGE_NAME}}
-# CLI Console Entrypoint:    {{PROJECT_ID}}
+# Project Identifier:        ai-security-incident-responder
+# Target Package Name:       ai_security_incident_responder
+# Root Package Path:         src/ai_security_incident_responder
+# CLI Console Entrypoint:    ai-security-incident-responder
 # Primary LLM Engine:        Loaded from GEMINI_MODEL_NAME (default: gemini-3.8-flash-high, thinkingConfig.thinkingBudget=2048)
 # Secondary Fallback Model:  openrouter/qwen-2.5-coder-32b-instruct
 # Tertiary Engine:           Deterministic SRE Heuristics (100% offline uptime)
-# MCP Protocol URI Prefix:   {{MCP_URI_PREFIX}}://
+# MCP Protocol URI Prefix:   security://
 # Runtime Environment:       Python 3.13+ (Container: python:3.13-slim)
 # HTTP API Gateway:          FastAPI + Starlette SSE (Uvicorn non-blocking)
 # Default Service Port:      8080
-# Max Memory Ceiling:        {{MAX_MEMORY_MB}}MB ({{DEPLOY_TARGET_LABEL}})
+# Max Memory Ceiling:        2048MB (Standard Enterprise Cloud (AWS / Azure / Kubernetes))
 # Max Payload Size Ceiling:  10MB (10485760 bytes; HTTP 413 on breach)
-# Max Output Token Cap:      {{MAX_OUTPUT_TOKENS}} tokens (per request ceiling)
-# Audit Ledger Location:     data/{{DB_PREFIX}}_ledger.db (SQLite WAL mode)
+# Max Output Token Cap:      8192 tokens (per request ceiling)
+# Audit Ledger Location:     data/security_ledger.db (SQLite WAL mode)
 # JSONL Ledger Log Dir:      audit_logs/
-# Webhook / Callback Secret: {{ENV_PREFIX}}_WEBHOOK_SECRET
+# Webhook / Callback Secret: AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET
 # Payload Signing Secret:    PLAN_SIGNING_SECRET
 # MCP Server API Key:        MCP_API_KEY
 # ------------------------------------------------------------------------------
@@ -34,25 +34,25 @@
 > **Template Cloning & Universal Domain Adaptability Note:**
 > This repository provides a dual-layer architectural specification:
 > 1. **Universal Core Invariants (`[UNIVERSAL CORE]`):** Sections 3.3–3.7, 3.9–3.13, and Phases 5–12 define universal enterprise standards (cryptographic HMAC signing, anti-replay nonces, timing-safe auth, 10MB streaming body limits, SQLite WAL concurrency, UTF-8 I/O, LLM token cost circuit breakers, and OpenAPI 3.0 schema sanitization) that are 100% reusable across any domain (healthcare, finance, security, legal, or data platforms) and AI architecture (multi-agent graphs via LangGraph/CrewAI/AutoGen, RAG pipelines via LangChain/LlamaIndex/vector stores, MCP servers, or direct typed SDKs) and must remain intact.
-> 2. **Domain Reference Implementations (`[DOMAIN REFERENCE]`):** Sections 3.1, 3.2, 3.8, and Phases 2–4 use Cloud Infrastructure & FinOps as a concrete reference implementation. When cloning this blueprint for non-cloud domains, engineers customize the domain configuration block, canonical `ActionType` Literal Enum, deterministic execution templates, and heuristic rules while preserving the underlying risk-scoring, quarantine, and execution-overwriting patterns.
+> 2. **Domain Reference Implementations (`[DOMAIN REFERENCE: SECURITY INCIDENT RESPONSE]`):** Sections 3.1, 3.2, 3.8, and Phases 2–4 implement Security Incident Response & SOC Triage (`ActionType` Enum, deterministic firewall/IAM/account-lockout/host-isolation execution templates, protected internal CIDR/account safety floors, and PII/key redaction) while preserving the universal risk-scoring, quarantine, and execution-overwriting patterns.
 
 ### Phase -1: Hard-Gated Interactive Architect PLAN Mode & Domain Bootstrapper (Mandatory First Action)
 > **Blank-Brief Guardrail:** Before entering Phase -1 gap analysis, inspect `docs/BUSINESS_BRIEF.md` (if present). If it still contains template placeholders (`ACTION_ONE`, `ACTION_TWO`, `Describe the core operational...`), **strictly forbid** guessing or inventing a domain from the repository name—immediately stop and offer `Refine Prompt: <plain English idea>` so the user defines their actual business problem first.
 >
 > **Mandatory Hard Stop (`APPROVED` Gate):** When `GEMINI.md` or `Enterprise_Blueprint.md` still contains `[DOMAIN REFERENCE: FINOPS]` or `[DOMAIN REFERENCE: CLOUD FINOPS]` defaults and the user provides or uploads a `URD.md`, `PRD.md`, `docs/BUSINESS_BRIEF.md`, or initial business prompt—even if the requirements appear clear—the agent is **strictly forbidden** from modifying `GEMINI.md`, `Enterprise_Blueprint.md`, or creating `src/` code until it outputs all 5 artifacts below and receives explicit `"APPROVED"` confirmation:
-> 1. **Requirement Gap Analysis & 3–5 Clarifying Questions:** Extract business goals, data sensitivity/PII, compliance rules, scale, latency SLA, offline fallback needs, and budget; ask 3–5 targeted clarifying questions if any constraint is ambiguous or unspecified.
+> 1. **Requirement Gap Analysis & 3–5 Clarifying Questions (Plain-English & Default-Backed):** Extract business goals, data sensitivity/PII, compliance rules, scale, latency SLA, offline fallback needs, and budget; ask 3–5 targeted clarifying questions written in **simple, jargon-free English** with an **Architect's Recommended Default Answer** underneath each question and a pre-filled copy-paste `"APPROVED"` block at the bottom. Simultaneously generate/maintain `docs/Business_Brief_Questions.md` (`encoding="utf-8"`) as a printable/email-ready plain-English executive handout with a formal `CR-000` stakeholder sign-off table.
 > 2. **Active Coding & Runtime Model Recommendation, Selection & Pricing Confirmation:** After analyzing the Business Brief, the Architect MUST: (a) **proactively recommend** the top 2–3 **Build-Time Coding Models** (e.g., Claude 3.7/4 Sonnet, Gemini 3.8 Flash High / Hydrogen, DeepSeek V3/R1, Qwen 2.5 Coder 32B, GPT-4o) AND the optimal **Runtime Production Model Stack** (Primary + Secondary Fallback + Tertiary Offline Heuristics) tailored to the brief's latency SLA, reasoning complexity, compliance/data-residency rules, and token budget—explaining *why* each was recommended; and (b) confirm the user's chosen model(s) and per-1M input/output token pricing rates (explicitly labeling rates as `[User-Confirmed Rate]` or `[Estimated Planning Rate]`—never fabricating unverified prices) before generating the Phase -1..12 FinOps budget table.
-> 3. **Tech Stack & Trade-Off Matrix with Devil's Advocate Pushback:** Compare at least 2–3 concrete options (e.g., `PostgreSQL + pgvector` vs. `Pinecone` vs. `FAISS/Chroma`; `MCP dual-transport + LangGraph` vs. `Direct Typed SDK`; `SQLite WAL` vs. `Managed Postgres`), and **explicitly push back** if a requested tool is over-engineered, violates the `{{MAX_MEMORY_MB}}MB` RAM ceiling, or introduces unnecessary cost or latency.
+> 3. **Tech Stack & Trade-Off Matrix with Devil's Advocate Pushback:** Compare at least 2–3 concrete options (e.g., `PostgreSQL + pgvector` vs. `Pinecone` vs. `FAISS/Chroma`; `MCP dual-transport + LangGraph` vs. `Direct Typed SDK`; `SQLite WAL` vs. `Managed Postgres`), and **explicitly push back** if a requested tool is over-engineered, violates the `2048MB` RAM ceiling, or introduces unnecessary cost or latency.
 > 4. **Upfront Build Token & Cost Budget Table:** Before writing code, generate a phase-by-phase estimation table (`Phase -1` through `Phase 12`) in `AUDIT_REMEDIATION_LOG.md` under **Section 3: Build Token & Cost FinOps Ledger** with columns:
 >    `| Phase | Active Model | Est. Input Tokens | Est. Output Tokens | Actual/Measured Tokens | Rate ($/1M In / Out) | Est. Cost (USD) | Actual Cost (USD) | Source (Measured vs. Est.) |`
-> 5. **Proposed Domain Contract Preview & HALT:** Present the exact proposed `ActionType` Literal Enum, deterministic rules, execution payload templates, and MCP URI prefix (`{{MCP_URI_PREFIX}}://`), then **HALT** and ask the user to reply `"APPROVED"` (or request adjustments) before executing automatic domain adaptation across `[PROJECT_CONFIGURATION]` and `[DOMAIN REFERENCE]` sections.
+> 5. **Proposed Domain Contract Preview & HALT:** Present the exact proposed `ActionType` Literal Enum, deterministic rules, execution payload templates, and MCP URI prefix (`ai://`), then **HALT** and ask the user to reply `"APPROVED"` (or request adjustments) before executing automatic domain adaptation across `[PROJECT_CONFIGURATION]` and `[DOMAIN REFERENCE]` sections.
 >    - **Domain-Neutral Replacement Rule:** Once the user replies `"APPROVED"` in Phase -1, the agent **MUST** replace every `[DOMAIN REFERENCE: FINOPS]` / `[DOMAIN REFERENCE: CLOUD FINOPS]` block (specifically `GEMINI.md` Sections 3.1, 3.2, and 3.8, and `Enterprise_Blueprint.md` Phases 2 and 4) with the approved domain's `ActionType` Enum, deterministic Python templates, and safety floors—leaving **zero** residual AWS EC2/S3/RDS/EBS/EIP references unless the project itself is a cloud infrastructure tool.
 
 ### v1.4.0 Operational Modes (Pre-Build Refiner, Read-Only Audit & Mid-Build Change Control)
 In addition to Phase -1 and standard phase execution, agents must enforce these three operational modes whenever triggered:
 
 1. **Human-to-Architect Prompt Refiner (`Refine Prompt: <plain English idea>`):**
-   - When triggered before Phase -1, translate casual plain-English ideas using `modular_prompt.md` Section 1 into a structured Principal Architect prompt and a ready-to-save `docs/BUSINESS_BRIEF.md` draft (covering proposed `ActionType` Literal Enum, 1–5 risk tiers, deterministic safety floors, PII redaction rules, and `{{MCP_URI_PREFIX}}://` URI scheme).
+   - When triggered before Phase -1, translate casual plain-English ideas using `modular_prompt.md` Section 1 into a structured Principal Architect prompt and a ready-to-save `docs/BUSINESS_BRIEF.md` draft (covering proposed `ActionType` Literal Enum, 1–5 risk tiers, deterministic safety floors, PII redaction rules, and `ai://` URI scheme).
 2. **On-Demand Read-Only Forensic Audit (`Run Read-Only Forensic Audit` / `AUDIT ONLY` Mode):**
    - Strictly forbids modifying `src/`, `tests/`, `pyproject.toml`, or governance configs (`GEMINI.md`, `Enterprise_Blueprint.md`, `PROJECT_MAP.md`).
    - Executes the 5-pillar inspection: (1) `git`/`ruff`/`mypy`/`pytest` baseline, (2) doc-to-code assertion check, (3) `pyproject.toml` vs. `src/` ghost-dependency audit, (4) N-tier HITL & Traffic-Light semantic color-harmony check (`GREEN=#1b5e20`, `YELLOW=#b26a00`, `RED=#c62828`, `QUARANTINE=#4a0007`), and (5) security/concurrency loophole scan.
@@ -63,6 +63,8 @@ In addition to Phase -1 and standard phase execution, agents must enforce these 
      - **`CR-GATE-2` (Additive-Only Compatibility & Non-Destructive Rule Protection):** Never delete, narrow, or weaken existing Pydantic v2 fields, `ActionType` Enum members, `/v1/` routes, safety floors, or governance rules in `GEMINI.md` / `Enterprise_Blueprint.md` / `Blueprint_Debug_Log.md`. If a requested feature conflicts with or requires deleting/replacing any existing rule, schema, or guardrail, emit a loud `⚠️ BREAKING GOVERNANCE WARNING` explaining exactly what must be deleted or modified and why, and **HALT** until the user explicitly replies `"APPROVED"`.
      - **`CR-GATE-3` (Blast-Radius Impact Preview & `APPROVED` Gate):** Output affected modules, risk tiers, impacted tests, and incremental token/cost delta, then **HALT** and wait for explicit `"APPROVED"` confirmation.
      - **`CR-GATE-4` (Regression Lock & Ledger Traceability):** Add dedicated tests in `tests/`, maintain `>=90%` coverage, update `evals/golden_cases.json` if behavior changes, and log `CR-XXX` in `AUDIT_REMEDIATION_LOG.md` and `PROJECT_MAP.md`.
+4. **Instant Session Recovery (`Where did we leave off?` / `Resume` Trigger):**
+   - Whenever the user invokes `Where did we leave off?` or `Resume`, the agent MUST inspect `Enterprise_Blueprint.md` (`[x]` vs. `[ ]` tasks), `AUDIT_REMEDIATION_LOG.md` (Section 2 & Section 3), and `git status --short` / `git log -n 2`, then report in plain English: **(1) What is already completed**, **(2) Whether Phase -1 `[DOMAIN REFERENCE]` adaptation is finished or pending**, and **(3) The exact copy-pasteable 5-Part Prompt to run next**.
 - **Additive-Only Template Enhancement Invariant (Zero-Degradation Default & Conflict/Redundancy Approval Gate):**
   - **Default = Strictly Additive:** Whenever upgrading or enhancing this master template or any derived project repository—even if the user forgets to explicitly say "do not delete existing rules"—the AI agent MUST treat every upgrade as strictly additive. Never delete, drop, collapse, or weaken existing constitutional invariants, rules, guidelines, Mermaid diagrams (`1a–1f`), safety floors, `ActionType` Enum members, or blueprint tasks.
   - **Mandatory Conflict / Redundancy Explanation & Approval Gate:** If an existing rule or step genuinely **conflicts** with a requested enhancement or is **redundant**, the AI agent is **strictly forbidden** from silently deleting or overwriting it. The agent MUST **HALT**, emit a `⚠️ GOVERNANCE REMOVAL / CONFLICT GATE` (or `⚠️ BREAKING GOVERNANCE WARNING`), clearly explain **why** the specific rule conflicts or is redundant and what replaces it, and wait for explicit `"APPROVED"` confirmation from the user before making any removal.
@@ -90,10 +92,10 @@ You are acting as a **Principal AI Systems Architect, Lead SRE, and Staff Securi
 - **Runtime:** CPython 3.13+ managed via `uv` or virtualenv (`.venv`) and containerized via `python:3.13-slim` Docker image.
   - **Deterministic Lockfile Rule:** Whenever CI enforces supply-chain lockfile verification, Phase 1 must generate and commit `uv.lock` or `requirements.lock` alongside editable installation to guarantee reproducible builds.
   - **Windows Sandbox Loopback (`WinError 10013`) Note:** Windows sandboxed runners and environments must allow `127.0.0.1` loopback socket binding for Python `asyncio` event-loop initialization and local server probes.
-- **AI Orchestration Policy:** {{ORCHESTRATION_POLICY}} Supports multi-agent orchestration (LangGraph, CrewAI, AutoGen), RAG pipelines (LangChain, LlamaIndex, pgvector, FAISS, Chroma), Model Context Protocol (MCP) servers, or direct typed SDKs. All data exchanges must strictly adhere to Pydantic v2 data contracts.
+- **AI Orchestration Policy:** Permits any multi-agent, RAG, or MCP orchestration framework (including LangChain, LangGraph, LlamaIndex, CrewAI, AutoGen, Google ADK, or direct typed SDKs) provided that all inter-agent messages, retrieval chunks, state schemas, and data contracts strictly enforce Pydantic v2 validation (extra='forbid', frozen=True) and all external actions/tools are encapsulated inside deterministic GuardrailEngine wrappers. Supports multi-agent orchestration (LangGraph, CrewAI, AutoGen), RAG pipelines (LangChain, LlamaIndex, pgvector, FAISS, Chroma), Model Context Protocol (MCP) servers, or direct typed SDKs. All data exchanges must strictly adhere to Pydantic v2 data contracts.
 - **Validation & Data Contracts:** `pydantic` v2 (`ConfigDict(extra="forbid", frozen=True)` for all data contracts, schemas, and inter-agent messages).
-- **Primary AI Reasoning Engine:** Google Gemini (primary model ID dynamically loaded from `GEMINI_MODEL_NAME`, default `gemini-3.8-flash-high`, never hardcoded in client logic) configured with dynamic `thinkingConfig.thinkingBudget` (default: 2048) and native constrained decoding via `generationConfig.responseSchema`. Capped at a maximum output token ceiling of **{{MAX_OUTPUT_TOKENS}} tokens** per request (`maxOutputTokens={{MAX_OUTPUT_TOKENS}}`).
-- **RAM Protection Guardrail:** If active context graphs and reasoning buffers risk breaching the {{MAX_MEMORY_MB}}MB RAM ceiling, the engine must proactively drop the active reasoning round and fall back to Secondary or Tertiary engines.
+- **Primary AI Reasoning Engine:** Google Gemini (primary model ID dynamically loaded from `GEMINI_MODEL_NAME`, default `gemini-3.8-flash-high`, never hardcoded in client logic) configured with dynamic `thinkingConfig.thinkingBudget` (default: 2048) and native constrained decoding via `generationConfig.responseSchema`. Capped at a maximum output token ceiling of **8192 tokens** per request (`maxOutputTokens=8192`).
+- **RAM Protection Guardrail:** If active context graphs and reasoning buffers risk breaching the 2048MB RAM ceiling, the engine must proactively drop the active reasoning round and fall back to Secondary or Tertiary engines.
 - **API Gateway & Transports:** `fastapi` + `uvicorn` (async non-blocking endpoints, line-delimited `stdio` JSON-RPC 2.0, and authenticated Server-Sent Events `/sse`). Enforces a strict **10MB incoming body-size ceiling** returning HTTP 413 Payload Too Large / JSON-RPC error on breach.
 - **Persistence & Mutex Locking:** SQLite in WAL mode (`PRAGMA journal_mode=WAL;`) with cross-platform write-only file locking (`filelock.FileLock`) preserving MVCC for concurrent non-blocking reads.
 - **Observability:** OpenTelemetry API/SDK (`opentelemetry-api`, `opentelemetry-sdk`) with structured JSON logging and access-log secret filters.
@@ -103,16 +105,19 @@ You are acting as a **Principal AI Systems Architect, Lead SRE, and Staff Securi
 
 ## 3. Non-Negotiable Architectural & Security Invariants
 
-### 1. [DOMAIN REFERENCE: CLOUD FINOPS] Calibrated Safety Enforcement, Strict Action Enum & Quarantine Pattern
+### 1. [DOMAIN REFERENCE: SECURITY INCIDENT RESPONSE] Calibrated Safety Enforcement, Strict Action Enum & Quarantine Pattern
 Every action proposed by the system must be scored on a 1–5 Safety Risk scale and strictly validated against the canonical `ActionType` Enum:
-`ActionType = Literal["TERMINATE_INSTANCE", "STOP_INSTANCE", "MODIFY_INSTANCE_TYPE", "MODIFY_S3_LIFECYCLE", "DELETE_EBS_VOLUME", "RELEASE_EIP", "ENABLE_INTELLIGENT_TIERING"]`
+`ActionType = Literal["LOG_BENIGN_ALERT", "BLOCK_EXTERNAL_IP", "ESCALATE_INCIDENT_REVIEW", "ROTATE_COMPROMISED_KEY", "LOCK_USER_ACCOUNT", "ISOLATE_PRODUCTION_HOST"]`
 - **Strict Enum Allowlist:** If the LLM generates a target action outside this valid Enum allowlist, the `GuardrailEngine` must immediately reject the payload fail-closed and quarantine the action (`quarantined=True`, `quarantine_reason="INVALID_ACTION_ENUM_TYPE"`).
-- **Quarantine on Missing Mitigation:** Any action with Safety Risk Score $\ge 3$ lacking explicit, validated automated mitigations and deterministic rollback procedures must be quarantined (`quarantined=True`, `quarantine_reason="MISSING_MANDATORY_ROLLBACK"`). Never silently inject generic templates or execute unmitigated high-risk actions.
+- **Protected Infrastructure & Account Floor:** Never allow `BLOCK_EXTERNAL_IP` on RFC 1918 private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), loopback (`127.0.0.0/8`), link-local (`169.254.0.0/16`), or allowlisted corporate gateways loaded from `config/protected_assets.json`—immediately fail-closed quarantine (`quarantined=True`, `quarantine_reason="PROTECTED_INTERNAL_ASSET"`).
+- **Quarantine on Missing Mitigation:** Any action with Safety Risk Score $\ge 3$ (`ROTATE_COMPROMISED_KEY`, `LOCK_USER_ACCOUNT`, `ISOLATE_PRODUCTION_HOST`) or targeting an NFKC-normalized `prod-svc-*` / `admin-*` principal lacking explicit `requires_hitl=True`, validated automated mitigations, and deterministic rollback procedures must be quarantined (`quarantined=True`, `quarantine_reason="MISSING_MANDATORY_ROLLBACK"`). Never silently inject generic templates or execute unmitigated high-risk actions.
+- **Tier-2 (`YELLOW`) Dry-Run Default:** `BLOCK_EXTERNAL_IP` and `ESCALATE_INCIDENT_REVIEW` emit signed, ready-to-apply execution payloads in dry-run/plan mode by default (`auto_dispatch=False`), requiring `REQUIRE_HITL_FOR_YELLOW=false` plus an explicit dispatch flag for live execution.
 
-### 2. [DOMAIN REFERENCE: CLOUD FINOPS] Deterministic Execution Overwriting (Zero-Hallucination Guardrail)
-To eliminate AI hallucination vulnerabilities in cloud infrastructure operations, LLMs must never synthesize executable commands directly. The `GuardrailEngine` must unconditionally overwrite `execution_payload["iam_policy"]`, `execution_payload["aws_cli"]`, and `execution_payload["rollback"]` using deterministic Python functions mapped strictly to the internal `ActionType` matrix:
-- IAM policies must validate standard AWS ARNs (`arn:aws:ec2:*:*:instance/{res_id}`, `arn:aws:s3:::{res_id}`, etc.).
-- Wildcard permissions (`"Action": "*"`, `"Resource": "*"`) are strictly forbidden.
+### 2. [DOMAIN REFERENCE: SECURITY INCIDENT RESPONSE] Deterministic Execution Overwriting (Zero-Hallucination Guardrail)
+To eliminate AI hallucination vulnerabilities in security containment operations, LLMs must never synthesize executable commands directly. The `GuardrailEngine` must unconditionally overwrite `execution_payload["firewall_rule"]`, `execution_payload["iam_policy"]`, `execution_payload["cli_command"]`, and `execution_payload["rollback"]` using deterministic Python functions mapped strictly to the internal `ActionType` matrix:
+- Firewall rules must validate strict IPv4/IPv6 CIDR syntax and reject protected internal/allowlisted ranges.
+- IAM/identity statements must target specific principal/key identifiers and strictly forbid wildcard permissions (`"Action": "*"`, `"Resource": "*"`).
+- Raw leaked API keys must be masked/hashed (4-char prefix + SHA-256 fingerprint) and user emails redacted before persistence in `data/security_ledger.db` and `MemoryService`, while preserving external attacker source IPs for threat correlation.
 - Unknown resource types, unallowlisted actions, or invalid identifiers must raise an immediate `ValueError` and trigger fail-closed quarantine.
 
 ### 3. [UNIVERSAL CORE] Full-Payload Cryptographic HMAC-SHA256 Signing, Anti-Replay & Canonical Serialization
@@ -122,25 +127,25 @@ All remediation plans and webhook payloads must be cryptographically sealed befo
   `json.dumps(plan.model_dump(mode="json", exclude={"plan_digest", "plan_signature"}), sort_keys=True, separators=(',', ':'), ensure_ascii=False)`
 - **Serialization Prohibition:** Generic, non-sorted, or non-deterministic serialization methods (such as default `json.dumps()` without fixed separators, or unconstrained Pydantic serialization) are strictly forbidden to prevent cryptographic signature mismatch.
 - **Constant-Time Verification:** Verification of inbound signatures must exclusively utilize constant-time comparison via `hmac.compare_digest()` to prevent side-channel timing attacks.
-- **Fail-Closed Secret Enforcement:** If `ENVIRONMENT=production` and `PLAN_SIGNING_SECRET` or `{{ENV_PREFIX}}_WEBHOOK_SECRET` is unconfigured, empty, or set to a default value, the application must immediately fail closed with a `RuntimeError` during startup.
+- **Fail-Closed Secret Enforcement:** If `ENVIRONMENT=production` and `PLAN_SIGNING_SECRET` or `AI_SECURITY_INCIDENT_RESPONDER_WEBHOOK_SECRET` is unconfigured, empty, or set to a default value, the application must immediately fail closed with a `RuntimeError` during startup.
 - **Request Idempotency & Deduplication Invariant:** Every remediation request and state mutation must accept and validate a unique monotonic `plan_id` / `idempotency_key`. The ledger and guardrail execution layers must check for duplicate keys; any replayed or identical request within the TTL window must return the existing cached signed plan without re-executing state mutations or generating duplicate ledger events, guaranteeing strict end-to-end idempotency.
 
 ### 4. [UNIVERSAL CORE] Timing-Safe Multi-Transport Authentication & Streaming Body-Size Defense
 All incoming requests over HTTP/SSE must authenticate against `MCP_API_KEY` via `Authorization: Bearer <key>`, `X-API-Key: <key>`, or `?apiKey=<key>`:
 - Token comparison must strictly utilize `hmac.compare_digest()`. If `ENVIRONMENT=production` or `REQUIRE_AUTH=true` and `MCP_API_KEY` is not configured, the server must fail closed with HTTP 401 Unauthorized.
 - Server access logs must register a `SensitiveQueryParamFilter` to sanitize `?apiKey=...` to `?apiKey=***`.
-- **Dual-Layer 10MB Payload Size Defense:** To isolate the system from denial-of-service memory exploitation vectors within the {{MAX_MEMORY_MB}}MB RAM ceiling, all FastAPI, SSE, and JSON-RPC transports must enforce a strict incoming payload upper body cap of 10MB (10,485,760 bytes):
+- **Dual-Layer 10MB Payload Size Defense:** To isolate the system from denial-of-service memory exploitation vectors within the 2048MB RAM ceiling, all FastAPI, SSE, and JSON-RPC transports must enforce a strict incoming payload upper body cap of 10MB (10,485,760 bytes):
   1. *Fast-Path Header Inspection:* If `Content-Length` is present and $> 10,485,760$ bytes, reject immediately with HTTP 413 Payload Too Large / JSON-RPC error code `-32600`.
   2. *Streaming Chunk Byte Counter:* For `Transfer-Encoding: chunked` or streaming requests lacking a `Content-Length` header, wrap the incoming stream in a streaming byte counter that terminates the connection and raises HTTP 413 the moment cumulative bytes exceed 10MB, before heap buffering.
 
 ### 5. [UNIVERSAL CORE] Dual-Path Resilience, High-Thinking Safeguards & Total Exception Cascade
 The system must guarantee 100% evaluation uptime through a tiered fallback cascade:
-1. **Primary:** Gemini 3.8 Flash High with exponential backoff and jitter (3 attempts on HTTP 429/503), dynamic `thinkingBudget=2048`, and output hard-capped at {{MAX_OUTPUT_TOKENS}} tokens per request (`maxOutputTokens={{MAX_OUTPUT_TOKENS}}`).
+1. **Primary:** Gemini 3.8 Flash High with exponential backoff and jitter (3 attempts on HTTP 429/503), dynamic `thinkingBudget=2048`, and output hard-capped at 8192 tokens per request (`maxOutputTokens=8192`).
 2. **Secondary:** OpenRouter/OpenAI-compatible client (e.g., Qwen 2.5 Coder 32B), automatically stripping `<think>...</think>` internal reasoning tags and markdown code blocks before JSON decoding.
 3. **Tertiary:** Deterministic SRE Heuristics engine executing offline rules (guaranteeing zero-cost GitHub CI/CD execution and 100% uptime during total AI API outages).
 - **Total Exception Cascade Guarantee:** Primary reasoning must be wrapped in an exhaustive exception handler. **Any** exception during Primary evaluation—including `httpx.TimeoutException`, `httpx.HTTPStatusError`, `json.JSONDecodeError`, `pydantic.ValidationError`, Protobuf parsing errors, empty/null model outputs, or RAM ceiling watchdog triggers—must be recorded in telemetry and immediately cascade to Secondary. Any failure in Secondary must cascade cleanly to Tertiary, with zero unhandled crashes.
-- **RAM Ceiling Watchdog:** If the structural evaluation context graph combined with token buffering runs a calculated hazard of breaching {{MEMORY_WATCH_MB}}MB (85–88% of the {{MAX_MEMORY_MB}}MB RAM ceiling), the engine must proactively cancel the generation turn and immediately drop down to the secondary or tertiary engine paths.
-- **Deterministic Static Data Catalog Fallback:** If `config/instance_mappings.json` is missing, corrupted, unreadable, or fails schema validation, the system must immediately raise a custom `CatalogNotFoundError` and automatically route execution to the Tertiary Deterministic Heuristics engine. Quiet fallbacks (such as defaulting to $0.0 savings or emitting an unhandled warning) are strictly forbidden.
+- **RAM Ceiling Watchdog:** If the structural evaluation context graph combined with token buffering runs a calculated hazard of breaching 1750MB (85–88% of the 2048MB RAM ceiling), the engine must proactively cancel the generation turn and immediately drop down to the secondary or tertiary engine paths.
+- **Deterministic Static Data Catalog Fallback:** If `config/protected_assets.json` is missing, corrupted, unreadable, or fails schema validation, the system must immediately raise a custom `CatalogNotFoundError` and automatically route execution to the Tertiary Deterministic Heuristics engine. Quiet fallbacks (such as assuming an asset is non-production or emitting an unhandled warning) are strictly forbidden.
 
 ### 6. [UNIVERSAL CORE] SQLite WAL Lock Isolation, Async Thread Offloading & Checkpoint Lifecycle
 All SQLite database and JSONL ledger operations must enforce strict concurrency isolation:
@@ -154,12 +159,13 @@ All SQLite database and JSONL ledger operations must enforce strict concurrency 
 - All untrusted input data, external metrics, freeform resource tags, and recalled `MemoryService` entries passed to LLM reasoning prompts must be sanitized and enclosed inside `<untrusted_telemetry_data>` XML-style delimiters.
 - Prompt file loaders and `skills/<skill_name>/SKILL.md` loaders must strictly enforce `Path.resolve().is_relative_to(base_dir.resolve())` and explicit symlink rejection (`not path.is_symlink()`) to prevent path traversal and symlink escape attacks.
 
-### 8. [DOMAIN REFERENCE: CLOUD FINOPS] Reference Heuristic Guardrails & Safety Floors
+### 8. [DOMAIN REFERENCE: SECURITY INCIDENT RESPONSE] Reference Heuristic Guardrails & Safety Floors
 In multi-round evaluation or deliberation loops, stakeholder votes and state maps must be reset upon round increment. Heuristic engines must enforce hard domain safeguards:
-- **Unicode NFKC Normalization:** All inbound tag keys, tag values, and principal/resource identifiers must pass through `unicodedata.normalize("NFKC", val).strip().casefold()` prior to allowlist, risk-matrix, or protected-identity comparisons to block fullwidth homoglyph, zero-width, and non-breaking space (`\u00a0`) bypasses.
-- **EC2 Memory Floor:** Abort downsizing if `memory_utilization_avg_pct > 65.0\%` to protect against OOM crashes.
-- **Commitment Awareness:** Zero out projected savings if resources are covered by `reserved` or `savings_plan` commitments.
-- **S3 Object Size Threshold:** Require average object size $\ge 128\text{ KB}$ before recommending `INTELLIGENT_TIERING` to avoid per-object monitoring fee penalties.
+- **Unicode NFKC Normalization:** All inbound alert tags, principal names, key identifiers, and IP strings must pass through `unicodedata.normalize("NFKC", val).strip().casefold()` prior to allowlist, risk-matrix, or protected-identity comparisons to block fullwidth homoglyph, zero-width, and non-breaking space (`\u00a0`) bypasses.
+- **Protected Infrastructure CIDR Floor:** Reject `BLOCK_EXTERNAL_IP` on RFC 1918, loopback, link-local, or corporate gateway allowlists (`PROTECTED_INTERNAL_ASSET`).
+- **Production Service Account Protection:** Require `requires_hitl=True` and validated rollback tokens for any `LOCK_USER_ACCOUNT` or `ROTATE_COMPROMISED_KEY` targeting `prod-svc-*` or `admin-*` principals.
+- **PII & Secret Redaction Floor:** Mask leaked API keys (4-char prefix + SHA-256 fingerprint) and redact user emails prior to SQLite WAL / `MemoryService` persistence while retaining external attacker IPs.
+- **Mandatory Trajectory Ordering:** Agents must invoke `lookup_asset_context` and `recall_tenant_memory` before emitting any containment action.
 
 ### 9. [UNIVERSAL CORE] OpenAPI 3.0 Strict Schema Sanitization (Allowlist Protobuf Compliance)
 When binding Pydantic schemas to Gemini `responseSchema`:
@@ -170,10 +176,10 @@ When binding Pydantic schemas to Gemini `responseSchema`:
 - **Object Schema Preservations:** If the schema contains variable metadata mapping dictionaries (e.g. `dict[str, Any]` fields), the extraction code must re-inject an explicit `{'type': 'object'}` component token flag right after cleaning out forbidden properties variables to ensure the Gemini internal Protobuf C++ parser recognizes the dynamic scope appropriately without throwing validation exceptions.
 - Explicitly exclude `execution_payload` (and any untyped `dict[str, Any]` fields) from the LLM `responseSchema` before sending to Gemini; these must be populated deterministically by `GuardrailEngine` after LLM inference.
 
-### 10. [UNIVERSAL CORE] Cloud-Native Volume Portability, {{MAX_MEMORY_MB}}MB RAM Ceiling & Audit Log Quotas
+### 10. [UNIVERSAL CORE] Cloud-Native Volume Portability, 2048MB RAM Ceiling & Audit Log Quotas
 - All storage paths (`DB_PATH`, `AUDIT_LOG_DIR`) must be configurable via environment variables.
-- In containerized environments, the entire process must execute as a non-root user (`sentinel:sentinel`, UID 10001) and stay strictly within a **{{MAX_MEMORY_MB}}MB RAM ceiling** (suitable for {{DEPLOY_TARGET_LABEL}}).
-- **Audit Log Rotation & Storage Retention Quota:** To prevent disk exhaustion on {{DEPLOY_TARGET_LABEL}} storage (e.g. 8GB–20GB root volumes), `audit_logs/` JSONL files must enforce daily rotation (`audit-YYYY-MM-DD.jsonl`), a 50MB per-file ceiling, and automated retention pruning (`AUDIT_LOG_MAX_RETENTION_DAYS=30`, cumulative storage cap of 500MB via `AUDIT_LOG_MAX_SIZE_MB=500`).
+- In containerized environments, the entire process must execute as a non-root user (`sentinel:sentinel`, UID 10001) and stay strictly within a **2048MB RAM ceiling** (suitable for Standard Enterprise Cloud (AWS / Azure / Kubernetes)).
+- **Audit Log Rotation & Storage Retention Quota:** To prevent disk exhaustion on Standard Enterprise Cloud (AWS / Azure / Kubernetes) storage (e.g. 8GB–20GB root volumes), `audit_logs/` JSONL files must enforce daily rotation (`audit-YYYY-MM-DD.jsonl`), a 50MB per-file ceiling, and automated retention pruning (`AUDIT_LOG_MAX_RETENTION_DAYS=30`, cumulative storage cap of 500MB via `AUDIT_LOG_MAX_SIZE_MB=500`).
 
 ### 11. [UNIVERSAL CORE] Centralized Modular Prompt Registry (`modular_prompt.md`)
 All modular system prompts, domain prompt templates, and agent instructions created or modified during development must be saved, indexed, and maintained inside `modular_prompt.md` at the repository root (synchronized with any runtime prompt modules under `prompts/modules/`). Never scatter undocumented prompts inline inside Python source files.
@@ -207,12 +213,12 @@ Dumping unindexed, raw multi-megabyte log files, large CSVs, or whole database d
 - **API Versioning & Protocol Negotiation:** All HTTP/SSE endpoints must support versioned routing prefixed with `/v1/` (`/v1/sse`, `/v1/messages`, `/v1/health`) alongside root backward-compatibility aliases (`/sse`, `/messages`, `/health`). For MCP transports (`stdio` and `SSE`), the server must implement protocol version negotiation during initialization (`initialize` method responding with supported protocol versions, e.g. `2024-11-05`), rejecting incompatible protocol major versions with JSON-RPC error code `-32602`.
 
 ### MCP Resources & Prompts Namespace
-- All resource URIs must use the project prefix: `{{MCP_URI_PREFIX}}://...` (e.g., `{{MCP_URI_PREFIX}}://audit/ledger`, `{{MCP_URI_PREFIX}}://policies/risk-matrix`, `{{MCP_URI_PREFIX}}://config/instance-mappings`, `{{MCP_URI_PREFIX}}://runbooks/waste-audit`).
+- All resource URIs must use the project prefix: `security://...` (e.g., `security://audit/ledger`, `security://policies/risk-matrix`, `security://config/protected-assets`, `security://runbooks/incident-triage`).
 - MCP prompts must be registered with typed argument schemas and descriptive runbooks.
 
-### Agent2Agent (A2A) Interoperability Standard (Optional Multi-Agent Mesh)
-- Define the strict architectural boundary: **MCP connects agents to tools and data (`{{MCP_URI_PREFIX}}://...`); A2A connects agents to peer agents**.
-- When multi-agent service delegation is enabled, expose a read-only `/.well-known/agent.json` `AgentCard` manifest and authenticated `/v1/a2a/tasks` delegation endpoint enforcing the exact same timing-safe `hmac.compare_digest()` auth, canonical JSON HMAC-SHA256 payload sealing, `<=300s` anti-replay TTL, and 10MB streaming body ceiling. Enforce outbound SSRF URL validation (blocking RFC 1918 private IPs, loopback `127.0.0.0/8`, link-local `169.254.169.254` metadata endpoints, and non-HTTPS schemes in `ENVIRONMENT=production`) plus `delegation_depth` (max hop limit) and `visited_agents` cycle detection on `/v1/a2a/tasks`.
+### Agent2Agent (A2A) Interoperability Standard (In-Process Sub-Router Mesh)
+- Define the strict architectural boundary: **MCP connects agents to tools and data (`security://...`); A2A connects agents to peer agents**.
+- Expose a read-only `/.well-known/agent.json` `AgentCard` manifest and authenticated `/v1/a2a/tasks` delegation endpoint (hosted as an in-process FastAPI sub-router for the Compliance & Blast-Radius Policy Agent) enforcing timing-safe `hmac.compare_digest()` auth, canonical JSON HMAC-SHA256 payload sealing, `<=300s` anti-replay TTL, and 10MB streaming body ceiling. Enforce outbound SSRF URL validation (blocking RFC 1918 private IPs, loopback `127.0.0.0/8`, link-local `169.254.169.254` metadata endpoints, and non-HTTPS schemes in `ENVIRONMENT=production`) plus `delegation_depth <= 3` and `visited_agents` cycle detection on `/v1/a2a/tasks`.
 
 ---
 
@@ -225,11 +231,11 @@ Every deployment must expose and track telemetry according to the **Four Golden 
 | **Latency** | p50, p95, p99 request duration | p99 $> 3500\text{ ms}$ (AI), $> 500\text{ ms}$ (Rules) | Scale compute / inspect backoff |
 | **Traffic** | Requests per second, active SSE streams | Sudden $10\times$ surge | Rate limit enforcement |
 | **Errors** | HTTP 4xx / 5xx error budget | $> 0.1\%$ error rate over 5 min | Inspect error logs / failover |
-| **Saturation** | Memory ceiling ({{MAX_MEMORY_MB}}MB watch) | $> {{MEMORY_WATCH_MB}}\text{ MB}$ ($85\text{--}88\%$ of {{MAX_MEMORY_MB}}MB) | Trigger memory GC / drop active round |
+| **Saturation** | Memory ceiling (2048MB watch) | $> 1750\text{ MB}$ ($85\text{--}88\%$ of 2048MB) | Trigger memory GC / drop active round |
 | **Payload Size** | Incoming request body byte count | Request $> 10\text{ MB}$ | Reject with HTTP 413 / error |
 | **Ledger Health** | SQLite WAL file size | `*.db-wal > 50\text{ MB}` | Run `PRAGMA wal_checkpoint(TRUNCATE)` |
 | **Disk Storage** | `audit_logs/` directory disk usage | `audit_logs/ > 500\text{ MB}` or file age $> 30\text{ d}$ | Trigger automated log rotation & retention prune |
-| **AI Tokens** | Gemini thinkingBudget vs. output | Output $> {{MAX_OUTPUT_TOKENS}}$ tokens per request | Enforce token ceiling / inspect loop |
+| **AI Tokens** | Gemini thinkingBudget vs. output | Output $> 8192$ tokens per request | Enforce token ceiling / inspect loop |
 | **Cascade Rate** | Primary $\to$ Secondary $\to$ Tertiary | Fallback $> 2.0\%$ of requests | Check Gemini API quotas / status |
 | **Security** | 401 Auth failures / HMAC failures | $> 5$ auth fails/min or $> 0$ HMAC fails | Block IP / trigger security incident |
 
@@ -264,7 +270,7 @@ When resolving requirements, architectural decisions, or ambiguity, adhere to th
 7. `docs/URD.md` (User Requirements: personas, workflows, use cases)
 8. `docs/ARCHITECTURE.md` (C4 diagrams, system boundaries, sequence flows)
 9. `docs/MONITORING_AND_OBSERVABILITY.md` (Operational telemetry, metrics, and alerting runbooks)
-10. `docs/{{CLOUD_DEPLOYMENT_GUIDE}}` (Turnkey deployment runbooks and infrastructure specs)
+10. `docs/Cloud_Deployment_Guide.md` (Turnkey deployment runbooks and infrastructure specs)
 11. `docs/MANUAL_TESTING_GUIDE.md` (Step-by-step manual testing & live data demo runbook with copy-pasteable Windows PowerShell & POSIX Bash commands, concrete sample JSON payloads, and CI-safe placeholder secrets)
 
 ---
@@ -278,7 +284,7 @@ When resolving requirements, architectural decisions, or ambiguity, adhere to th
 - **CI/CD Optimization Clause:** For all initial tasks spanning Phases 0 through Phase 6, executing clean local validation sweeps across ruff, mypy, and pytest entirely satisfies the active build validation pipeline. Remote distributed GitHub Actions workflows are only fully operational and mandatory once Phase 7.2 packaging infra is completed, preventing empty directory tool errors from breaking early stages.
 - **Mandatory Local Verification Gate (Single Quiet Verification Chain):** Before marking any checklist item `[x]` or advancing to the next batch, execute the quiet consolidated verification chain:
   ```bash
-  ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short --cov=src/{{PACKAGE_NAME}} --cov-report=term:skip-covered --cov-fail-under=90
+  ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short --cov=src/ai_security_incident_responder --cov-report=term:skip-covered --cov-fail-under=90
   ```
   *(During Phase 0 and Phase 1 before Python sources exist under `src/`, static validation runs exclusively on Markdown hyperlinked integrity, schema validation files, and configuration syntax, preventing empty directory tool errors).*
 - **Deterministic Scripted-LLM Harness, Trajectory Assertions, Parallel Eval Grids & LLM-as-a-Judge:** Require `evals/golden_cases.json` runners to support offline `ScriptedAnswerLLM` deterministic mocks, multi-step **trajectory assertions** (verifying exact tool-call sequence and arguments, not just final strings), **parallel parameter-grid benchmarks** across model tiers (Primary vs. Secondary vs. Tertiary) that export a structured comparison scorecard (`DataFrame` / Markdown table & JSON artifact comparing `pass_rate`, `trajectory_accuracy`, `p95_latency_ms`, and `token_cost_usd` across Primary, Secondary, and Tertiary engines), and an **LLM-as-a-Judge rubric** (1–5 scoring on *Tool Selection Accuracy*, *Citation Groundedness*, and *Policy Adherence*) during Phase 12 adversarial audits.
@@ -301,7 +307,7 @@ When resolving requirements, architectural decisions, or ambiguity, adhere to th
        2. **Targeted Context Reads:** Read ONLY `PROJECT_MAP.md`, `docs/TRD.md` (lines <start–end>), and target files: `<file1>`, `<file2>`, `<file3>`.
        3. **Explicit Domain & Security Constraints:** Enforce active domain `ActionType` Enum allowlist, PII redaction, `CatalogNotFoundError`, canonical HMAC-SHA256 signing, 10MB body ceiling, and explicit `encoding="utf-8"`.
        4. **TDD & Verification Gate:** Create/update `tests/test_<module>.py`, then run:
-          `ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short --cov=src/{{PACKAGE_NAME}} --cov-report=term:skip-covered --cov-fail-under=90`
+          `ruff check src/ tests/ && ruff format --check src/ tests/ && mypy src/ && pytest -q --tb=short --cov=src/ai_security_incident_responder --cov-report=term:skip-covered --cov-fail-under=90`
        5. **Next Handoff Instruction:** Regardless of model family (Gemini, Claude, Qwen, DeepSeek, GPT, Cline, Cursor), emit this exact same structured 5-part handoff prompt upon completing the phase.
        ```
 - **Resumable Recovery Protocol (`git status --short`):** When resuming an interrupted session or turn, inspect `git status --short` first and read only modified or untracked files on disk rather than regenerating existing code.

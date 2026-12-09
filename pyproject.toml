@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=77.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-security-incident-responder"
+version = "0.1.0"
+description = "Enterprise AI Security Incident Responder with deterministic guardrails, dual-transport MCP, and SQLite WAL audit ledger."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "LicenseRef-Proprietary"
+authors = [
+    { name = "Principal AI Systems Architect" },
+]
+dependencies = [
+    "click>=8.1.8",
+    "fastapi>=0.115.0",
+    "filelock>=4.2.1",
+    "httpx>=0.28.0",
+    "opentelemetry-api>=1.29.0",
+    "opentelemetry-sdk>=1.29.0",
+    "psutil>=6.1.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.0.1",
+    "uvicorn>=0.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.14.0",
+    "pip-audit>=2.7.3",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-cov>=6.0.0",
+    "pytest-timeout>=2.3.1",
+    "ruff>=0.8.4",
+]
+
+[project.scripts]
+ai-security-incident-responder = "ai_security_incident_responder.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 15
+timeout_method = "thread"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-v --strict-markers --tb=short"
+filterwarnings = ["error"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM", "DTZ"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+mypy_path = "src"
+packages = ["ai_security_incident_responder"]
+
+[tool.coverage.run]
+source = ["ai_security_incident_responder"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
